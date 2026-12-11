@@ -1,0 +1,36 @@
+# Gradle / build
+.gradle/
+build/
+.kotlin/
+
+# local settings
+local.properties
+
+# Android Studio
+*.iml
+.idea/
+
+# native build
+.externalNativeBuild/
+.cxx/
+
+# generated
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+output.json
+
+# keys
+*.jks
+*.keystore
+
+# Google services
+# google-services.json
+
+# os / log
+*.log
+.DS_Store
+Thumbs.db
