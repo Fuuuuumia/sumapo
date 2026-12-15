@@ -11,9 +11,51 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.core.content.ContextCompat
 import com.bitrice.sumapo.ui.theme.SumapoTheme
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 
 class MainActivity : ComponentActivity() {
+
+    private val requestPermissionsDialogue = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ){
+            permissions ->
+        val connectGranted = permissions[Manifest.permission.BLUETOOTH_CONNECT] ?: true
+        if (connectGranted){
+            startAndBindHidService()
+        }else {
+            Toast.makeText(this, "スマポによるBluetoothの使用を許可してください", Toast.LENGTH_LONG)
+                .show()
+        }
+    }
+
+    private fun ensurePermissions(){
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S){
+            val granted = ContextCompat.checkSelfPermission(
+                this, Manifest.permission.BLUETOOTH_CONNECT
+            ) == PackageManager.PERMISSION_GRANTED
+
+            if(granted){
+                startAndBindHidService()
+            } else {
+                requestPermissionsDialogue.launch(
+                    arrayOf(Manifest.permission.BLUETOOTH_CONNECT)
+                )
+            }
+        }else{
+            startAndBindHidService()
+        }
+    }
+
+    private fun startAndBindHidService() {
+        Toast.makeText(this, "権限ゲット＋HIDサービす起動", Toast.LENGTH_SHORT).show()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -26,6 +68,7 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             }
+            ensurePermissions()
         }
     }
 }
