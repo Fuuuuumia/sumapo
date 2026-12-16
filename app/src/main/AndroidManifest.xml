@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- API 30以前向け。API 31+ ではランタイム権限の BLUETOOTH_CONNECT が必要になる -->
+    <!-- 上2個は~APi30でマスク．API31~ ではランタイム権限 BLUETOOTH_CONNECTが必要 -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
