@@ -28,6 +28,13 @@ class HidService : Service() {
         return START_STICKY
     }
 
+    //MainActivity外からタスキルされた場合に自身を終了する
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
+    }
+
+    //終了時
     override fun onDestroy(){
         super.onDestroy()
     }

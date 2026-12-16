@@ -185,10 +185,20 @@ class MainActivity : ComponentActivity() {
 
     //MainActivityの終了処理をオーバーライドし，HID Deviceから登録解除，プロキシの無効化
     override fun onDestroy(){
-        super.onDestroy()
         bluetoothHidDevice?.unregisterApp()
         bluetoothAdapter?.closeProfileProxy(BluetoothProfile.HID_DEVICE,bluetoothHidDevice)
         bluetoothHidDevice = null
+
+        //ユーザが画面を閉じた，かつ画面回転等によるMainActivityの終了ではない場合→ユーザによるアプリの終了と判断しHidServieを終了
+        if(isFinishing && !isChangingConfigurations){
+            stopService(
+                Intent(
+                    this,
+                    HidService::class.java
+                )
+            )
+        }
+        super.onDestroy()
     }
 }
 
