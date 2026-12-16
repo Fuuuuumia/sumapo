@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Foreground Serviceを実行するための権限を宣言-->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" /> <!-- Foreground Serviceの使用 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" /> <!-- 外部機器に接続するForeground Serviceを使用(API 34~)-->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" /> <!-- 通知機能の使用 API33~でランタイム権限が必要 -->
+
     <!-- 上2個は~APi30でマスク．API31~ ではランタイム権限 BLUETOOTH_CONNECTが必要 -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
@@ -28,6 +33,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+<!--        OSへサービスの宣言(外部アプリからの起動禁止，外部機器への接続あり)-->
+        <service
+            android:name=".service.HidService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice"
+            />
     </application>
 
 </manifest>

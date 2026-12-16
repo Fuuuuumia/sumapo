@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 
 import android.content.pm.PackageManager
+import android.content.Intent
 
 import androidx.core.content.ContextCompat
 
@@ -32,8 +33,11 @@ import android.bluetooth.BluetoothProfile
 import android.bluetooth.BluetoothHidDeviceAppSdpSettings
 import android.bluetooth.BluetoothDevice
 
+//import android.hardware.hid.HidDevice
+
 import com.bitrice.sumapo.ui.theme.SumapoTheme
 import com.bitrice.sumapo.hid.HidReportDescriptor
+import com.bitrice.sumapo.service.HidService
 
 class MainActivity : ComponentActivity() {
 
@@ -50,21 +54,28 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun ensurePermissions(){
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S){
-            val granted = ContextCompat.checkSelfPermission(
-                this, Manifest.permission.BLUETOOTH_CONNECT
-            ) == PackageManager.PERMISSION_GRANTED
-
-            if(granted){
-                startAndBindHidService()
-            } else {
-                requestPermissionsDialogue.launch(
-                    arrayOf(Manifest.permission.BLUETOOTH_CONNECT)
-                )
+    //端末のAPIレベルに応じて必要な権限の許可状態を確認
+    private fun ensurePermissions() {
+        //実行環境のAPIレベルで必要なランタイム権限を確認
+        val required = buildList {
+            //必要な権限をひとつずつ確認
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                add(Manifest.permission.BLUETOOTH_CONNECT)
             }
-        }else{
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+
+        // required権限のうち未許可のものを抽出
+        val missing = required.filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }
+
+        if (missing.isEmpty()) {//未許可のランタイム権限がない
             startAndBindHidService()
+        } else {//未許可のものがあるのでリクエスト
+            requestPermissionsDialogue.launch(missing.toTypedArray())
         }
     }
 
@@ -149,7 +160,9 @@ class MainActivity : ComponentActivity() {
     //
     private fun startAndBindHidService() {
         Toast.makeText(this, "権限ゲット＋HIDサービす起動", Toast.LENGTH_SHORT).show()
-        bluetoothAdapter?.getProfileProxy(this, profileListener, BluetoothProfile.HID_DEVICE)
+        val intent = Intent(this, HidService::class.java)
+        ContextCompat.startForegroundService(this,intent)
+        //bluetoothAdapter?.getProfileProxy(this, profileListener, BluetoothProfile.HID_DEVICE)
 
     }
 
