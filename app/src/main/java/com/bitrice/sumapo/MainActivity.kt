@@ -25,9 +25,17 @@ import androidx.core.content.ContextCompat
 
 import android.widget.Toast
 
+/* ジャイロセンサ値取得用 */
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorManager
+import android.util.Log
+
 import com.bitrice.sumapo.ui.theme.SumapoTheme
 
 import com.bitrice.sumapo.service.HidService
+
+import com.bitrice.sumapo.service.GyroService
 
 class MainActivity : ComponentActivity() {
 
@@ -97,6 +105,33 @@ class MainActivity : ComponentActivity() {
 
         }
         ensurePermissions()
+    }
+
+    private val gyroListener = GyroService()
+    private val sensorManager by lazy {
+        getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    }
+
+    /* 画面がビルドされた後, ジャイロセンサの値を読み取り */
+    override fun onResume(){
+        super.onResume()
+        val gyro = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE) // ジャイロを探す．TYPE_GYROSCOPEは回転率
+
+        if (gyro == null) {
+            Log.w("gyro", "ジャイロセンサの読み込み失敗")
+            return
+        }
+
+        val registered = sensorManager.registerListener(
+            gyroListener, gyro, SensorManager.SENSOR_DELAY_UI
+        )
+
+        Log.d("gyro", "Listener: $registered")
+    }
+
+    override fun onPause() {
+        sensorManager.unregisterListener(gyroListener)
+        super.onPause()
     }
 
     //MainActivityの終了処理をオーバーライドし，HID Deviceから登録解除，プロキシの無効化
