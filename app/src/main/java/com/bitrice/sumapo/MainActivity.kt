@@ -33,7 +33,6 @@ import android.widget.Toast
 import com.bitrice.sumapo.input.VolumeKeyHandler
 
 /* ジャイロセンサ値取得用 */
-import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.util.Log
