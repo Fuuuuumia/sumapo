@@ -5,6 +5,10 @@ import android.os.Build
 
 import android.Manifest
 
+import androidx.core.content.ContextCompat
+
+import android.view.KeyEvent
+
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -21,12 +25,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import android.content.pm.PackageManager
 import android.content.Intent
 
-import androidx.core.content.ContextCompat
-
 import android.widget.Toast
 
+import com.bitrice.sumapo.input.VolumeKeyHandler
 import com.bitrice.sumapo.ui.theme.SumapoTheme
-
 import com.bitrice.sumapo.service.HidService
 
 class MainActivity : ComponentActivity() {
@@ -80,6 +82,16 @@ class MainActivity : ComponentActivity() {
         ContextCompat.startForegroundService(this,intent)
 
     }
+
+    //キー押下時の挙動を登録
+    private val volumeKeyHandler = VolumeKeyHandler(
+        onNext = { Toast.makeText(this, "Next Slide", Toast.LENGTH_SHORT).show() },
+        onPrev = { Toast.makeText(this, "Prev Slide", Toast.LENGTH_SHORT).show() },
+    )
+
+    //キー押下をVolumekeyHandlerに転送
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean =
+        volumeKeyHandler.onKeyDown(keyCode, event)  || super.onKeyDown(keyCode, event)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
