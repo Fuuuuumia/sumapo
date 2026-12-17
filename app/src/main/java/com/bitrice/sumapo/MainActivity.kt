@@ -40,8 +40,7 @@ import android.util.Log
 import com.bitrice.sumapo.ui.theme.SumapoTheme
 import com.bitrice.sumapo.service.HidService
 import com.bitrice.sumapo.hid.HidReports
-
-import com.bitrice.sumapo.service.GyroService
+import com.bitrice.sumapo.input.GyroListener
 
 class MainActivity : ComponentActivity() {
 
@@ -139,7 +138,7 @@ class MainActivity : ComponentActivity() {
         ensurePermissions()
     }
 
-    private val gyroListener = GyroService()
+    private val gyroListener = GyroListener()
     private val sensorManager by lazy {
         getSystemService(Context.SENSOR_SERVICE) as SensorManager
     }

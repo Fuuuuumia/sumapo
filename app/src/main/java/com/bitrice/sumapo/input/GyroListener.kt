@@ -1,16 +1,14 @@
-package com.bitrice.sumapo.service
+package com.bitrice.sumapo.input
 
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-
-/* 演算用 */
-import kotlin.math.sqrt
-import kotlin.math.sin
 import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 
-class GyroService : SensorEventListener {
+class GyroListener : SensorEventListener {
 
     // T_{i-1} の時間記録用
     private var previousTime = 0L
