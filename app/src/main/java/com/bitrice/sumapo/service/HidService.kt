@@ -7,6 +7,10 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -129,6 +133,11 @@ class HidService : Service() {
 
         //HIDとしてOSのHID Device機能に登録に登録されたかを検知
         override fun onAppStatusChanged(pluggedDevice: BluetoothDevice?, registered: Boolean) {
+
+            //アプリのHID Deviceへの登録状態をHidConnectionStateへ反映
+            _connectionState.value =
+                if (registered) HidConnectionState.Ready else HidConnectionState.NotRegistered
+
             Toast.makeText(
                 this@HidService,
                 "HID登録: $registered",
@@ -154,29 +163,64 @@ class HidService : Service() {
                     "${pc.name} に接続します",
                     Toast.LENGTH_SHORT
                 ).show()
+                //ホスト(MajorClass = COMPUTER)へ接続
                 bluetoothHidDevice?.connect(pc)   // 結果は onConnectionStateChanged に引き継がれる
             }
 
 
         }
 
-        //機器への接続，切断を検知(接続時は接続先をconnectedHostに保持し，切断時に破棄)
+        //機器への接続，切断を検知(接続時は接続先をconnectedHostに保持し，切断時に破棄.同時にHidConnectionStateを更新)
         override fun onConnectionStateChanged(device: BluetoothDevice, state: Int) {
             when (state) {
-                BluetoothProfile.STATE_CONNECTED -> connectedHost = device
-                BluetoothProfile.STATE_DISCONNECTED -> if (connectedHost == device) connectedHost = null
+                //接続中なら
+                BluetoothProfile.STATE_CONNECTING ->
+                    _connectionState.value = HidConnectionState.Connecting(device)
+                //接続済みなら
+                BluetoothProfile.STATE_CONNECTED -> {
+                    connectedHost = device
+                    _connectionState.value = HidConnectionState.Connected(device)
+                }
+                //切断されたら
+                BluetoothProfile.STATE_DISCONNECTED ->
+                    if (connectedHost == device || connectedHost == null) {
+                        connectedHost = null
+                        _connectionState.value = HidConnectionState.Ready
+                    }
             }
-            val text = when (state) {
-                BluetoothProfile.STATE_CONNECTED -> "接続: ${device.name}"
-                BluetoothProfile.STATE_DISCONNECTED -> "切断"
-                else -> "$state"
-            }
-            Toast.makeText(this@HidService, text, Toast.LENGTH_SHORT).show()
         }
     }
 
     // -----Activityへ提供する機能-----
 
+    //現在の接続状態
+    private val _connectionState = MutableStateFlow<HidConnectionState>(HidConnectionState.NotRegistered)
+    //Activityに現在の接続状態を公開する
+    val connectionState: StateFlow<HidConnectionState> = _connectionState.asStateFlow()
+
+    //Host候補を取得(Host候補=ペアリング済みデバイス(bondedDevices)に含まれる，かつデバイスクラスがCOMPUTER)
+    fun hostCandidates(): List<BluetoothDevice> =
+        //デバイスのBluetoothアダプタにペアリング済み端末を問い合わせ
+        bluetoothAdapter?.bondedDevices
+            //BluetoothClass(Bluetooth Classic端末の機器情報)のMajor Device Class(主要な分類)がCOMPUTERの端末を絞り込む
+            ?.filter{
+                it.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.COMPUTER
+            }
+            ?.sortedBy {
+                it.name ?:""
+            }
+            ?:emptyList()
+
+    //指定のホストへの接続(切り替え)処理
+    fun connectTo(device: BluetoothDevice) {
+        val hid = bluetoothHidDevice ?: return
+        val current = connectedHost
+        //現在すでにホストに接続されていて，それが依頼されたホストでなければ接続解除してから接続
+        if (current != null && current != device){
+            hid.disconnect(current)
+        }
+        hid.connect(device)
+    }
     //ID_KEYBOARDへレポート送信
     fun sendKey(key: HidReports.Key){
         //プロキシが取得され接続が確立しているか確認

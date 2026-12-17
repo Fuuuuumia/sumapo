@@ -37,10 +37,15 @@ import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.util.Log
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+
 import com.bitrice.sumapo.ui.theme.SumapoTheme
 import com.bitrice.sumapo.service.HidService
 import com.bitrice.sumapo.hid.HidReports
 import com.bitrice.sumapo.input.GyroListener
+import com.bitrice.sumapo.service.HidConnectionState
 
 class MainActivity : ComponentActivity() {
 
@@ -96,15 +101,16 @@ class MainActivity : ComponentActivity() {
         bindService(intent, connection, Context.BIND_AUTO_CREATE)
     }
 
-    // 接続したHidServiceを保持．つながっていなければ null
-    private var hidService: HidService? = null
+    // バインドしたHidServiceを保持．バインドしていなければ null
+    private var hidService by mutableStateOf<HidService?>(null)
 
-    // HidServiceとの接続状態を受け取るコールバック
+    // HidServiceとのバインド状態を受け取るコールバック
     private val connection = object : ServiceConnection {
+        //バインド確立時
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
             hidService = (service as HidService.LocalBinder).getService()
         }
-
+        //バインド破棄時
         override fun onServiceDisconnected(name: ComponentName?) {
             hidService = null
         }
