@@ -37,3 +37,4 @@ object HidReportDescriptor {
         it.toByte()
     }.toByteArray()
 }
+
