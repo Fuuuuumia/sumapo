@@ -3,9 +3,9 @@ package com.bitrice.sumapo.hid
 object HidReports {
 
     enum class Key(val bit: Int){
-        //→←の押下を表すキーのビット列(SDP DESCRIPTORに基づく)
-        RIGHT(0b01),
-        LEFT(0b10),
+        //↓↑の押下を表すキーのビット列(SDP DESCRIPTORに基づく)
+        DOWN(0b01),
+        UP(0b10),
     }
 
     //キー押下時のレポートを生成

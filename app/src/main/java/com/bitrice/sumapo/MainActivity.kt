@@ -106,8 +106,8 @@ class MainActivity : ComponentActivity() {
 
     //キー押下時の挙動を登録
     private val volumeKeyHandler = VolumeKeyHandler(
-        onNext = { hidService?.sendKey(HidReports.Key.RIGHT) },
-        onPrev = { hidService?.sendKey(HidReports.Key.LEFT) },
+        onNext = { hidService?.sendKey(HidReports.Key.DOWN) },
+        onPrev = { hidService?.sendKey(HidReports.Key.UP) },
     )
 
     //キー押下をVolumekeyHandlerに転送
