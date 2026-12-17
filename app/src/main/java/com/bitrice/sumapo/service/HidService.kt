@@ -1,6 +1,7 @@
 package com.bitrice.sumapo.service
 
 import android.os.IBinder
+import android.os.Binder
 
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -25,10 +26,14 @@ import android.content.pm.ServiceInfo
 import android.widget.Toast
 
 import com.bitrice.sumapo.hid.HidReportDescriptor
+import com.bitrice.sumapo.hid.HidReports
 
 
 //Serviceクラスを継承するHidServiceクラス
 class HidService : Service() {
+
+    // 接続中のデバイス．接続されていないときはnull
+    private var connectedHost: BluetoothDevice? = null
 
     // SDP設定(SDP=Service Discovery Protocol,Bluetoothで接続先に自機の名前，機能等を宣言する(接続先機器がそれらを調べる))
     private val sdpSetting = BluetoothHidDeviceAppSdpSettings(
@@ -65,7 +70,7 @@ class HidService : Service() {
             if (pc == null) {
                 Toast.makeText(
                     this@HidService,
-                    "ペアリング済みのPCがありません",
+                    "ペアリング済みのデバイスがありません",
                     Toast.LENGTH_LONG
                 ).show()
             } else {
@@ -80,20 +85,21 @@ class HidService : Service() {
 
         }
 
-        //機器への接続，切断を検知
+        //機器への接続，切断を検知(接続時は接続先をconnectedHostに保持し，切断時に破棄)
         override fun onConnectionStateChanged(device: BluetoothDevice, state: Int) {
+            when (state) {
+                BluetoothProfile.STATE_CONNECTED -> connectedHost = device
+                BluetoothProfile.STATE_DISCONNECTED -> if (connectedHost == device) connectedHost = null
+            }
             val text = when (state) {
                 BluetoothProfile.STATE_CONNECTED -> "接続: ${device.name}"
                 BluetoothProfile.STATE_DISCONNECTED -> "切断"
                 else -> "$state"
             }
-            Toast.makeText(
-                this@HidService,
-                text,
-                Toast.LENGTH_SHORT
-            ).show()
+            Toast.makeText(this@HidService, text, Toast.LENGTH_SHORT).show()
         }
     }
+
     private var bluetoothHidDevice: BluetoothHidDevice? = null
 
     //MainActivityのインスタンス生成からベースコンテキストが設定されるまでにgetSystemServiceを実行すると内部処理？で使うベースコンテキストが未設定で失敗するのでlazyでbluetoothAdapterが最初に参照されるときまで遅延する
@@ -128,6 +134,26 @@ class HidService : Service() {
         }
     }
 
+    //ID_KEYBOARDへレポート送信
+    fun sendKey(key: HidReports.Key){
+        //プロキシが取得され接続が確立しているか確認
+        val hid = bluetoothHidDevice ?: return
+        val host = connectedHost ?:return
+
+        //キー押下レポートを送信
+        hid.sendReport(
+            host,
+            HidReportDescriptor.ID_KEYBOARD,
+            HidReports.keyPress(key)
+        )
+        //キー解放レポートを送信
+        hid.sendReport(
+            host,
+            HidReportDescriptor.ID_KEYBOARD,
+            HidReports.keyRelease()
+        )
+    }
+
     //onCreateをオーバーライド
     override fun onCreate() {
         super.onCreate()
@@ -157,8 +183,15 @@ class HidService : Service() {
         super.onDestroy()
     }
 
-    //スレッドのIDを返す
-    override fun onBind(intent: Intent?): IBinder? = null
+    //Binderクラスを継承するインナークラスをつくる(ここからHidServiceのメソッドにアクセス可能)
+    inner class LocalBinder : Binder() {
+        fun getService() : HidService = this@HidService
+    }
+
+    private val binder = LocalBinder()
+
+    //bindServiceで接続を要求されたときに上記のLocalBinder(HidServiceにアクセス可)を返す．MainActivityはこれを介してsendKeyを実行
+    override fun onBind(intent: Intent?): IBinder? = binder
 
     //フォアグラウンドサービスの開始
     private fun startAsForeground(){
