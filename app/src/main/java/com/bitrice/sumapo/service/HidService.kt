@@ -32,6 +32,15 @@ import com.bitrice.sumapo.hid.HidReports
 //Serviceクラスを継承するHidServiceクラス
 class HidService : Service() {
 
+    // -----設定・状態値-----
+
+    //MainActivityのインスタンス生成からベースコンテキストが設定されるまでにgetSystemServiceを実行すると内部処理？で使うベースコンテキストが未設定で失敗するのでlazyでbluetoothAdapterが最初に参照されるときまで遅延する
+    private val bluetoothAdapter: BluetoothAdapter? by lazy {
+        getSystemService(BluetoothManager::class.java)?.adapter
+    }
+
+    private var bluetoothHidDevice: BluetoothHidDevice? = null
+
     // 接続中のデバイス．接続されていないときはnull
     private var connectedHost: BluetoothDevice? = null
 
@@ -47,6 +56,72 @@ class HidService : Service() {
     //OSのBluetoothプロセスから通知され，アプリのBinder(バックグラウンド)スレッドで受信されるが，描画処理はメインスレッドでしかできないため
     private val executor by lazy {
         ContextCompat.getMainExecutor(this)
+    }
+
+    private val binder = LocalBinder()
+
+    // -----Serviceライフサイクル処理-----
+
+    //onCreateをオーバーライド
+    override fun onCreate() {
+        super.onCreate()
+        startAsForeground()
+        bluetoothAdapter?.getProfileProxy(
+            this,
+            profileListener,
+            BluetoothProfile.HID_DEVICE)
+    }
+
+    //MainActivityでstartForegroundServiceが実行されたら起動．返り値START_STICKYはServiceが強制終了された場合にリソースに余裕があれば再起動するの意
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        return START_STICKY
+    }
+
+    //bindServiceで接続を要求されたときに上記のLocalBinder(HidServiceにアクセス可)を返す．MainActivityはこれを介してsendKeyを実行
+    override fun onBind(intent: Intent?): IBinder? = binder
+
+    //MainActivity外からタスキルされた場合に自身を終了する
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
+    }
+
+    //終了時
+    override fun onDestroy(){
+        bluetoothHidDevice?.unregisterApp()
+        bluetoothAdapter?.closeProfileProxy(BluetoothProfile.HID_DEVICE,bluetoothHidDevice)
+        bluetoothHidDevice = null
+        super.onDestroy()
+    }
+
+    // -----Bluetooth HID関連処理（プロキシ取得，HID登録，機器としての振る舞い）-----
+
+    private val profileListener = object : BluetoothProfile.ServiceListener {
+
+        override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
+            if (profile == BluetoothProfile.HID_DEVICE) {
+                bluetoothHidDevice = proxy as BluetoothHidDevice
+                Toast.makeText(
+                    this@HidService,
+                    "HID proxy 取得",
+                    Toast.LENGTH_SHORT
+                ).show()
+                bluetoothHidDevice?.registerApp(
+                    sdpSetting,
+                    null,
+                    null,
+                    executor,
+                    hidCallback
+                )
+            }
+
+        }
+
+        override fun onServiceDisconnected(profile: Int) {
+            if (profile == BluetoothProfile.HID_DEVICE) {
+                bluetoothHidDevice = null
+            }
+        }
     }
 
     // Bluetooth HIDの登録，接続処理のOSからのコールバック
@@ -79,7 +154,7 @@ class HidService : Service() {
                     "${pc.name} に接続します",
                     Toast.LENGTH_SHORT
                 ).show()
-                bluetoothHidDevice?.connect(pc)   // 結果は onConnectionStateChanged に届く
+                bluetoothHidDevice?.connect(pc)   // 結果は onConnectionStateChanged に引き継がれる
             }
 
 
@@ -100,39 +175,7 @@ class HidService : Service() {
         }
     }
 
-    private var bluetoothHidDevice: BluetoothHidDevice? = null
-
-    //MainActivityのインスタンス生成からベースコンテキストが設定されるまでにgetSystemServiceを実行すると内部処理？で使うベースコンテキストが未設定で失敗するのでlazyでbluetoothAdapterが最初に参照されるときまで遅延する
-    private val bluetoothAdapter: BluetoothAdapter? by lazy {
-        getSystemService(BluetoothManager::class.java)?.adapter
-    }
-    private val profileListener = object : BluetoothProfile.ServiceListener {
-
-        override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
-            if (profile == BluetoothProfile.HID_DEVICE) {
-                bluetoothHidDevice = proxy as BluetoothHidDevice
-                Toast.makeText(
-                    this@HidService,
-                    "HID proxy 取得",
-                    Toast.LENGTH_SHORT
-                ).show()
-                bluetoothHidDevice?.registerApp(
-                    sdpSetting,
-                    null,
-                    null,
-                    executor,
-                    hidCallback
-                )
-            }
-
-        }
-
-        override fun onServiceDisconnected(profile: Int) {
-            if (profile == BluetoothProfile.HID_DEVICE) {
-                bluetoothHidDevice = null
-            }
-        }
-    }
+    // -----Activityへ提供する機能-----
 
     //ID_KEYBOARDへレポート送信
     fun sendKey(key: HidReports.Key){
@@ -154,44 +197,7 @@ class HidService : Service() {
         )
     }
 
-    //onCreateをオーバーライド
-    override fun onCreate() {
-        super.onCreate()
-        startAsForeground()
-        bluetoothAdapter?.getProfileProxy(
-            this,
-            profileListener,
-            BluetoothProfile.HID_DEVICE)
-    }
-
-    //MainActivityでstartForegroundServiceが実行されたら起動．返り値START_STICKYはServiceが強制終了された場合にリソースに余裕があれば再起動するの意
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        return START_STICKY
-    }
-
-    //MainActivity外からタスキルされた場合に自身を終了する
-    override fun onTaskRemoved(rootIntent: Intent?) {
-        stopSelf()
-        super.onTaskRemoved(rootIntent)
-    }
-
-    //終了時
-    override fun onDestroy(){
-        bluetoothHidDevice?.unregisterApp()
-        bluetoothAdapter?.closeProfileProxy(BluetoothProfile.HID_DEVICE,bluetoothHidDevice)
-        bluetoothHidDevice = null
-        super.onDestroy()
-    }
-
-    //Binderクラスを継承するインナークラスをつくる(ここからHidServiceのメソッドにアクセス可能)
-    inner class LocalBinder : Binder() {
-        fun getService() : HidService = this@HidService
-    }
-
-    private val binder = LocalBinder()
-
-    //bindServiceで接続を要求されたときに上記のLocalBinder(HidServiceにアクセス可)を返す．MainActivityはこれを介してsendKeyを実行
-    override fun onBind(intent: Intent?): IBinder? = binder
+    // -----HidService内部処理-----
 
     //フォアグラウンドサービスの開始
     private fun startAsForeground(){
@@ -218,6 +224,13 @@ class HidService : Service() {
             notification,  //根拠となる通知本体
             ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
         )
+    }
+
+    // -----アクティビティとのバインド-----
+
+    //Binderクラスを継承するインナークラスをつくる(ここからHidServiceのメソッドにアクセス可能)
+    inner class LocalBinder : Binder() {
+        fun getService() : HidService = this@HidService
     }
 
     //通知チャネル等の定義
