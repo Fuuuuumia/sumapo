@@ -2,8 +2,12 @@ package com.bitrice.sumapo
 
 import android.os.Bundle
 import android.os.Build
-
+import android.os.IBinder
 import android.Manifest
+
+import androidx.core.content.ContextCompat
+
+import android.view.KeyEvent
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,10 +24,13 @@ import androidx.compose.ui.tooling.preview.Preview
 
 import android.content.pm.PackageManager
 import android.content.Intent
-
-import androidx.core.content.ContextCompat
+import android.content.ServiceConnection
+import android.content.ComponentName
+import android.content.Context
 
 import android.widget.Toast
+
+import com.bitrice.sumapo.input.VolumeKeyHandler
 
 /* ジャイロセンサ値取得用 */
 import android.content.Context
@@ -32,8 +39,8 @@ import android.hardware.SensorManager
 import android.util.Log
 
 import com.bitrice.sumapo.ui.theme.SumapoTheme
-
 import com.bitrice.sumapo.service.HidService
+import com.bitrice.sumapo.hid.HidReports
 
 import com.bitrice.sumapo.service.GyroService
 
@@ -85,9 +92,35 @@ class MainActivity : ComponentActivity() {
             Toast.LENGTH_SHORT
         ).show()
         val intent = Intent(this, HidService::class.java)
+        //HidServiceを起動
         ContextCompat.startForegroundService(this,intent)
-
+        //HidServiceをバインド
+        bindService(intent, connection, Context.BIND_AUTO_CREATE)
     }
+
+    // 接続したHidServiceを保持．つながっていなければ null
+    private var hidService: HidService? = null
+
+    // HidServiceとの接続状態を受け取るコールバック
+    private val connection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+            hidService = (service as HidService.LocalBinder).getService()
+        }
+
+        override fun onServiceDisconnected(name: ComponentName?) {
+            hidService = null
+        }
+    }
+
+    //キー押下時の挙動を登録
+    private val volumeKeyHandler = VolumeKeyHandler(
+        onNext = { hidService?.sendKey(HidReports.Key.PAGE_DOWN) },
+        onPrev = { hidService?.sendKey(HidReports.Key.PAGE_UP) },
+    )
+
+    //キー押下をVolumekeyHandlerに転送
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean =
+        volumeKeyHandler.onKeyDown(keyCode, event)  || super.onKeyDown(keyCode, event)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -136,7 +169,12 @@ class MainActivity : ComponentActivity() {
 
     //MainActivityの終了処理をオーバーライドし，HID Deviceから登録解除，プロキシの無効化
     override fun onDestroy(){
-        //ユーザが画面を閉じた，かつ画面回転等によるMainActivityの終了ではない場合→ユーザによるアプリの終了と判断しHidServieを終了
+        //HidServiceとのバインドを解除
+        if (hidService != null) {
+            unbindService(connection)
+            hidService = null
+        }
+            //ユーザが画面を閉じた，かつ画面回転等によるMainActivityの終了ではない場合→ユーザによるアプリの終了と判断しHidServieを終了
         if(isFinishing && !isChangingConfigurations){
             stopService(
                 Intent(
