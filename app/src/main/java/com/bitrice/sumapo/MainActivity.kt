@@ -17,7 +17,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -41,6 +40,8 @@ import com.bitrice.sumapo.ui.theme.SumapoTheme
 import com.bitrice.sumapo.service.HidService
 import com.bitrice.sumapo.hid.HidReports
 import com.bitrice.sumapo.input.GyroListener
+
+import com.bitrice.sumapo.ui.control.JoystickPad
 
 class MainActivity : ComponentActivity() {
 
@@ -127,9 +128,11 @@ class MainActivity : ComponentActivity() {
             SumapoTheme {
                 Scaffold(
                     modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
+                    JoystickPad(
+                        modifier = Modifier.padding(innerPadding),
+                        onMouseMove = { dx, dy ->
+                            hidService?.sendMouseMove(dx, dy)
+                        }
                     )
                 }
             }
@@ -185,18 +188,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
 @Preview(showBackground = true)
 @Composable
-fun GreetingPreview() {
+fun JoystickPadPreview() {
     SumapoTheme {
-        Greeting("Android")
+        JoystickPad()
     }
 }

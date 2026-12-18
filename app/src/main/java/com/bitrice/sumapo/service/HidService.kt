@@ -40,7 +40,7 @@ class HidService : Service() {
         "Sumapo",                               // 名前
         "pointing device work on sumartphone",  // 説明
         "bitrice",                              // 提供者
-        BluetoothHidDevice.SUBCLASS1_KEYBOARD,     // 種類(キーボード＋マウス)
+        BluetoothHidDevice.SUBCLASS1_COMBO,     // 種類(キーボード＋マウス)
         HidReportDescriptor.DESCRIPTOR          // 説明書
     )
 
@@ -224,5 +224,19 @@ class HidService : Service() {
     companion object {
         private const val CHANNEL_ID = "hid_service"
         private const val NOTIFICATION_ID = 1
+    }
+
+    // マウスの移動量を送信
+    fun sendMouseMove(dx: Int, dy: Int) {
+        val hid = bluetoothHidDevice ?: return
+        val host = connectedHost ?: return
+
+        if (dx == 0 && dy == 0) return
+
+        hid.sendReport(
+            host,
+            HidReportDescriptor.ID_MOUSE,
+            HidReports.mouseMove(dx, dy)
+        )
     }
 }
