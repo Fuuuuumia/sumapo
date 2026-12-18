@@ -38,6 +38,7 @@ class HidService : Service() {
 
     // -----設定・状態値-----
 
+    //BluetoothAdapterへの参照を取得
     //MainActivityのインスタンス生成からベースコンテキストが設定されるまでにgetSystemServiceを実行すると内部処理？で使うベースコンテキストが未設定で失敗するのでlazyでbluetoothAdapterが最初に参照されるときまで遅延する
     private val bluetoothAdapter: BluetoothAdapter? by lazy {
         getSystemService(BluetoothManager::class.java)?.adapter
@@ -124,6 +125,8 @@ class HidService : Service() {
         override fun onServiceDisconnected(profile: Int) {
             if (profile == BluetoothProfile.HID_DEVICE) {
                 bluetoothHidDevice = null
+                connectedHost = null
+                _connectionState.value = HidConnectionState.NotRegistered
             }
         }
     }

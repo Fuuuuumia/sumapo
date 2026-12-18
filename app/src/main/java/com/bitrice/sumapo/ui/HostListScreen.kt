@@ -23,6 +23,10 @@ fun HostListScreen (
     onSelect: (BluetoothDevice) -> Unit,
     modifier: Modifier = Modifier
     ){
+    if (hosts.isEmpty()) {
+        Text("ペアリング済みのデバイスがありません", modifier = modifier)
+        return
+    }
     LazyColumn(modifier = modifier) {
         items(hosts, key = {it.address}) { device ->
             //ホストの接続状況に応じた表示

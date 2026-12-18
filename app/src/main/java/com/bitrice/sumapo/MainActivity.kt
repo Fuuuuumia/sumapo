@@ -6,6 +6,9 @@ import android.os.IBinder
 
 import android.Manifest
 
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
+
 import androidx.core.content.ContextCompat
 
 import androidx.activity.ComponentActivity
@@ -48,18 +51,7 @@ import com.bitrice.sumapo.ui.HostListScreen
 
 class MainActivity : ComponentActivity() {
 
-    private val requestPermissionsDialogue = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ){
-            permissions ->
-        val connectGranted = permissions[Manifest.permission.BLUETOOTH_CONNECT] ?: true
-        if (connectGranted){
-            startHidService()
-        }else {
-            Toast.makeText(this, "スマポによるBluetoothの使用を許可してください", Toast.LENGTH_LONG)
-                .show()
-        }
-    }
+    //-----ランタイム権限の検証-----
 
     //端末のAPIレベルに応じて必要な権限の許可状態を確認
     private fun ensurePermissions() {
@@ -80,9 +72,71 @@ class MainActivity : ComponentActivity() {
         }
 
         if (missing.isEmpty()) {//未許可のランタイム権限がない
-            startHidService()
+            //BluetoothAdapterの有効化
+            ensureEnableBluetooth()
         } else {//未許可のものがあるのでリクエスト
             requestPermissionsDialogue.launch(missing.toTypedArray())
+        }
+    }
+
+    //ランタイム権限をリクエスト
+    private val requestPermissionsDialogue = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ){
+            permissions ->
+        val connectGranted = permissions[Manifest.permission.BLUETOOTH_CONNECT] ?: true
+        if (connectGranted){
+            //BluetoothAdapterの有効化
+            ensureEnableBluetooth()
+        } else {
+            Toast.makeText(this,
+                "スマポによるBluetoothの使用を許可してください",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    //-----BluetoothAdapter(端末Bluetooth機能)の状態管理-----
+
+    //BluetoothAdapterへの参照を取得
+    private val bluetoothAdapter: BluetoothAdapter? by lazy {
+        getSystemService(BluetoothManager::class.java)?.adapter
+    }
+
+    //BluetoothAdapterが有効であることを確認
+    private fun ensureEnableBluetooth() {
+        val adapter = bluetoothAdapter
+        when{
+            //BluetoothAdapterが参照できなければBluetooth非対応として処理
+            adapter == null ->
+                Toast.makeText(
+                    this,
+                    "このデバイスはBluetoothに対応していません",
+                    Toast.LENGTH_LONG
+                ).show()
+            //BluetoothAdapterが無効ならダイアログで有効化を求める
+            !adapter.isEnabled ->
+                //Bluetoothの有効化を求める
+                requestEnableBluetoothDialogue.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+            //HidServiceを起動
+            else -> startHidService()
+        }
+    }
+
+    //BluetoothAdapterの有効化を求める
+    private val requestEnableBluetoothDialogue = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ){
+        result ->
+        if(result.resultCode == RESULT_OK){
+            //HidServiceを起動
+            startHidService()
+        } else {
+            Toast.makeText(
+                this,
+                "スマポを使うにはBluetoothをオンにしてください",
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
 
