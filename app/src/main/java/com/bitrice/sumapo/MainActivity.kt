@@ -3,24 +3,29 @@ package com.bitrice.sumapo
 import android.os.Bundle
 import android.os.Build
 import android.os.IBinder
+
 import android.Manifest
 
-import androidx.core.content.ContextCompat
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
 
-import android.view.KeyEvent
+import androidx.core.content.ContextCompat
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 import android.content.pm.PackageManager
 import android.content.Intent
@@ -28,34 +33,25 @@ import android.content.ServiceConnection
 import android.content.ComponentName
 import android.content.Context
 
-import android.widget.Toast
+import android.view.KeyEvent
 
-import com.bitrice.sumapo.input.VolumeKeyHandler
+import android.widget.Toast
 
 /* ジャイロセンサ値取得用 */
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.util.Log
 
+import com.bitrice.sumapo.input.VolumeKeyHandler
 import com.bitrice.sumapo.ui.theme.SumapoTheme
 import com.bitrice.sumapo.service.HidService
 import com.bitrice.sumapo.hid.HidReports
 import com.bitrice.sumapo.input.GyroListener
+import com.bitrice.sumapo.ui.HostListScreen
 
 class MainActivity : ComponentActivity() {
 
-    private val requestPermissionsDialogue = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ){
-            permissions ->
-        val connectGranted = permissions[Manifest.permission.BLUETOOTH_CONNECT] ?: true
-        if (connectGranted){
-            startHidService()
-        }else {
-            Toast.makeText(this, "スマポによるBluetoothの使用を許可してください", Toast.LENGTH_LONG)
-                .show()
-        }
-    }
+//-----ランタイム権限の検証-----
 
     //端末のAPIレベルに応じて必要な権限の許可状態を確認
     private fun ensurePermissions() {
@@ -76,11 +72,135 @@ class MainActivity : ComponentActivity() {
         }
 
         if (missing.isEmpty()) {//未許可のランタイム権限がない
-            startHidService()
+            //BluetoothAdapterの有効化
+            ensureEnableBluetooth()
         } else {//未許可のものがあるのでリクエスト
             requestPermissionsDialogue.launch(missing.toTypedArray())
         }
     }
+
+    //ランタイム権限をリクエスト
+    private val requestPermissionsDialogue = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ){
+            permissions ->
+        val connectGranted = permissions[Manifest.permission.BLUETOOTH_CONNECT] ?: true
+        if (connectGranted){
+            //BluetoothAdapterの有効化
+            ensureEnableBluetooth()
+        } else {
+            Toast.makeText(this,
+                "スマポによるBluetoothの使用を許可してください",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+//-----BluetoothAdapter(端末Bluetooth機能)の状態管理-----
+
+    //BluetoothAdapterへの参照を取得
+    private val bluetoothAdapter: BluetoothAdapter? by lazy {
+        getSystemService(BluetoothManager::class.java)?.adapter
+    }
+
+    //BluetoothAdapterが有効であることを確認
+    private fun ensureEnableBluetooth() {
+        val adapter = bluetoothAdapter
+        when{
+            //BluetoothAdapterが参照できなければBluetooth非対応として処理
+            adapter == null ->
+                Toast.makeText(
+                    this,
+                    "このデバイスはBluetoothに対応していません",
+                    Toast.LENGTH_LONG
+                ).show()
+            //BluetoothAdapterが無効ならダイアログで有効化を求める
+            !adapter.isEnabled ->
+                //Bluetoothの有効化を求める
+                requestEnableBluetoothDialogue.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+            //HidServiceを起動
+            else -> startHidService()
+        }
+    }
+
+    //BluetoothAdapterの有効化を求める
+    private val requestEnableBluetoothDialogue = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ){
+        result ->
+        if(result.resultCode == RESULT_OK){
+            //HidServiceを起動
+            startHidService()
+        } else {
+            Toast.makeText(
+                this,
+                "スマポを使うにはBluetoothをオンにしてください",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    //ペアリングを要求されたら権限を確認する
+    private fun requestPairing() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_ADVERTISE)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            //検出可能にする権限を得る
+            requestAdvertisePermission.launch(Manifest.permission.BLUETOOTH_ADVERTISE)
+        } else {
+            //検出可能にする
+            launchDiscoverable()
+        }
+    }
+
+    // スマホをホストから検出可能にする権限を得るダイアログ
+    private val requestAdvertisePermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        granted ->
+        if (granted){
+            //検出可能にする
+            launchDiscoverable()
+        }
+        else Toast.makeText(
+            this,
+            "ペアリングには『付近のデバイス』の許可が必要です",
+            Toast.LENGTH_LONG
+        ).show()
+    }
+
+    // スマホをホストから検出可能にする
+    private fun launchDiscoverable() {
+        val intent = Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE).apply {
+            putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 120)
+        }
+        requestDiscoverableDialogue.launch(intent)
+    }
+
+    //スマホをホストから検出可能にするダイアログ
+    private val requestDiscoverableDialogue = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ){
+        result ->
+        if(result.resultCode == RESULT_CANCELED){
+            Toast.makeText(
+                this,
+                "スマートフォンの設定画面からも検出可能にすることができます",
+                Toast.LENGTH_LONG
+            ).show()
+        } else {
+            val name = bluetoothAdapter?.name ?: "このスマホ"
+            Toast.makeText(
+                this,
+                "PCの Bluetooth設定>デバイスの追加 から $name を選んでください(120秒間)",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+
+//-----HidService管理-----
 
     //HidServiceを起動
     private fun startHidService() {
@@ -96,15 +216,16 @@ class MainActivity : ComponentActivity() {
         bindService(intent, connection, Context.BIND_AUTO_CREATE)
     }
 
-    // 接続したHidServiceを保持．つながっていなければ null
-    private var hidService: HidService? = null
+    // バインドしたHidServiceを保持．バインドしていなければ null
+    private var hidService by mutableStateOf<HidService?>(null)
 
-    // HidServiceとの接続状態を受け取るコールバック
+    // HidServiceとのバインド状態を受け取るコールバック
     private val connection = object : ServiceConnection {
+        //バインド確立時
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
             hidService = (service as HidService.LocalBinder).getService()
         }
-
+        //バインド破棄時
         override fun onServiceDisconnected(name: ComponentName?) {
             hidService = null
         }
@@ -127,10 +248,39 @@ class MainActivity : ComponentActivity() {
             SumapoTheme {
                 Scaffold(
                     modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                    val service = hidService
+                    if (service == null){
+                        Text("起動中⋯",modifier = Modifier.padding(innerPadding))
+                    }  else {
+                        val state by service.connectionState.collectAsState()
+                        val hosts = remember(state) {
+                            service.hostCandidates()
+                        }
+                        val autoAddress by service.autoConnectAddress.collectAsState()
+                        HostListScreen(
+                            hosts = hosts,
+                            state = state,
+                            autoConnectAddress = autoAddress,
+                            onToggleAutoConnect = {
+                                device->
+                                    service.setAutoConnect(
+                                        if(device.address == autoAddress){
+                                            null
+                                        } else {
+                                            device
+                                        }
+                                    )
+
+                            },
+                            onSelect = {
+                                service.connectTo(it)
+                            },
+                            onPairRequest = {
+                                requestPairing()
+                            },
+                            modifier = Modifier.padding(innerPadding),
+                        )
+                    }
                 }
             }
 
@@ -182,21 +332,5 @@ class MainActivity : ComponentActivity() {
             )
         }
         super.onDestroy()
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    SumapoTheme {
-        Greeting("Android")
     }
 }

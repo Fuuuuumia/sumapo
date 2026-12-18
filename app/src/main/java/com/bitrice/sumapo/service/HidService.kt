@@ -7,6 +7,18 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -27,10 +39,21 @@ import android.widget.Toast
 
 import com.bitrice.sumapo.hid.HidReportDescriptor
 import com.bitrice.sumapo.hid.HidReports
+import com.bitrice.sumapo.data.AutoConnectStore
 
 
 //Serviceクラスを継承するHidServiceクラス
 class HidService : Service() {
+
+    // -----設定・状態値-----
+
+    //BluetoothAdapterへの参照を取得
+    //MainActivityのインスタンス生成からベースコンテキストが設定されるまでにgetSystemServiceを実行すると内部処理？で使うベースコンテキストが未設定で失敗するのでlazyでbluetoothAdapterが最初に参照されるときまで遅延する
+    private val bluetoothAdapter: BluetoothAdapter? by lazy {
+        getSystemService(BluetoothManager::class.java)?.adapter
+    }
+
+    private var bluetoothHidDevice: BluetoothHidDevice? = null
 
     // 接続中のデバイス．接続されていないときはnull
     private var connectedHost: BluetoothDevice? = null
@@ -49,63 +72,45 @@ class HidService : Service() {
         ContextCompat.getMainExecutor(this)
     }
 
-    // Bluetooth HIDの登録，接続処理のOSからのコールバック
-    private val hidCallback = object : BluetoothHidDevice.Callback() {
+    private val binder = LocalBinder()
 
-        //HIDとしてOSのHID Device機能に登録に登録されたかを検知
-        override fun onAppStatusChanged(pluggedDevice: BluetoothDevice?, registered: Boolean) {
-            Toast.makeText(
-                this@HidService,
-                "HID登録: $registered",
-                Toast.LENGTH_SHORT
-            ).show()
+    // -----Serviceライフサイクル処理-----
 
-            if (!registered) return
-
-            // ペアリング済みの機器の中から、種類がコンピュータのものを探す
-            val pc = bluetoothAdapter?.bondedDevices?.firstOrNull {
-                it.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.COMPUTER
-            }
-
-            if (pc == null) {
-                Toast.makeText(
-                    this@HidService,
-                    "ペアリング済みのデバイスがありません",
-                    Toast.LENGTH_LONG
-                ).show()
-            } else {
-                Toast.makeText(
-                    this@HidService,
-                    "${pc.name} に接続します",
-                    Toast.LENGTH_SHORT
-                ).show()
-                bluetoothHidDevice?.connect(pc)   // 結果は onConnectionStateChanged に届く
-            }
-
-
-        }
-
-        //機器への接続，切断を検知(接続時は接続先をconnectedHostに保持し，切断時に破棄)
-        override fun onConnectionStateChanged(device: BluetoothDevice, state: Int) {
-            when (state) {
-                BluetoothProfile.STATE_CONNECTED -> connectedHost = device
-                BluetoothProfile.STATE_DISCONNECTED -> if (connectedHost == device) connectedHost = null
-            }
-            val text = when (state) {
-                BluetoothProfile.STATE_CONNECTED -> "接続: ${device.name}"
-                BluetoothProfile.STATE_DISCONNECTED -> "切断"
-                else -> "$state"
-            }
-            Toast.makeText(this@HidService, text, Toast.LENGTH_SHORT).show()
-        }
+    //onCreateをオーバーライド
+    override fun onCreate() {
+        super.onCreate()
+        startAsForeground()
+        bluetoothAdapter?.getProfileProxy(
+            this,
+            profileListener,
+            BluetoothProfile.HID_DEVICE)
     }
 
-    private var bluetoothHidDevice: BluetoothHidDevice? = null
-
-    //MainActivityのインスタンス生成からベースコンテキストが設定されるまでにgetSystemServiceを実行すると内部処理？で使うベースコンテキストが未設定で失敗するのでlazyでbluetoothAdapterが最初に参照されるときまで遅延する
-    private val bluetoothAdapter: BluetoothAdapter? by lazy {
-        getSystemService(BluetoothManager::class.java)?.adapter
+    //MainActivityでstartForegroundServiceが実行されたら起動．返り値START_STICKYはServiceが強制終了された場合にリソースに余裕があれば再起動するの意
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        return START_STICKY
     }
+
+    //bindServiceで接続を要求されたときに上記のLocalBinder(HidServiceにアクセス可)を返す．MainActivityはこれを介してsendKeyを実行
+    override fun onBind(intent: Intent?): IBinder? = binder
+
+    //MainActivity外からタスキルされた場合に自身を終了する
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
+    }
+
+    //終了時
+    override fun onDestroy(){
+        serviceScope.cancel()
+        bluetoothHidDevice?.unregisterApp()
+        bluetoothAdapter?.closeProfileProxy(BluetoothProfile.HID_DEVICE,bluetoothHidDevice)
+        bluetoothHidDevice = null
+        super.onDestroy()
+    }
+
+    // -----Bluetooth HID関連処理（プロキシ取得，HID登録，機器としての振る舞い）-----
+
     private val profileListener = object : BluetoothProfile.ServiceListener {
 
         override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
@@ -130,10 +135,111 @@ class HidService : Service() {
         override fun onServiceDisconnected(profile: Int) {
             if (profile == BluetoothProfile.HID_DEVICE) {
                 bluetoothHidDevice = null
+                connectedHost = null
+                _connectionState.value = HidConnectionState.NotRegistered
             }
         }
     }
 
+    // Bluetooth HIDの登録，接続処理のOSからのコールバック
+    private val hidCallback = object : BluetoothHidDevice.Callback() {
+
+        //HIDとしてOSのHID Device機能に登録に登録されたかを検知
+        override fun onAppStatusChanged(pluggedDevice: BluetoothDevice?, registered: Boolean) {
+
+            //アプリのHID Deviceへの登録状態をHidConnectionStateへ反映
+            _connectionState.value =
+                if (registered) HidConnectionState.Ready else HidConnectionState.NotRegistered
+
+            Toast.makeText(
+                this@HidService,
+                "HID登録: $registered",
+                Toast.LENGTH_SHORT
+            ).show()
+
+            if (!registered) return
+
+            // ペアリング済みの機器の中から、種類がコンピュータのものを探す
+            serviceScope.launch {
+                //自動接続端末が設定されているか確認，設定されていなければ無視
+                val address = autoConnectStore.address.first() ?: return@launch
+                val pc = bluetoothAdapter?.bondedDevices?.firstOrNull { it.address == address }
+                // スマホ側でペアリング解除されている場合は自動接続設定を消去
+                if (pc == null) {
+                    autoConnectStore.set(null)
+                } else {
+                    bluetoothHidDevice?.connect(pc)
+                }
+            }
+
+
+        }
+
+        //機器への接続，切断を検知(接続時は接続先をconnectedHostに保持し，切断時に破棄.同時にHidConnectionStateを更新)
+        override fun onConnectionStateChanged(device: BluetoothDevice, state: Int) {
+            when (state) {
+                //接続中なら
+                BluetoothProfile.STATE_CONNECTING ->
+                    _connectionState.value = HidConnectionState.Connecting(device)
+                //接続済みなら
+                BluetoothProfile.STATE_CONNECTED -> {
+                    connectedHost = device
+                    _connectionState.value = HidConnectionState.Connected(device)
+                }
+                //切断されたら
+                BluetoothProfile.STATE_DISCONNECTED ->
+                    if (connectedHost == device || connectedHost == null) {
+                        connectedHost = null
+                        _connectionState.value = HidConnectionState.Ready
+                    }
+            }
+        }
+    }
+
+    // -----Activityへ提供する機能-----
+
+    // HidServiceが起動している間だけ動くコルーチンを保持
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val autoConnectStore by lazy { AutoConnectStore(this) }
+
+    // 画面に公開する．stateIn で Flow を StateFlow に変える
+    val autoConnectAddress: StateFlow<String?> by lazy {
+        autoConnectStore.address.stateIn(serviceScope, SharingStarted.Eagerly, null)
+    }
+
+    // 画面から呼ぶ
+    fun setAutoConnect(device: BluetoothDevice?) {
+        serviceScope.launch { autoConnectStore.set(device?.address) }
+    }
+
+    //現在の接続状態
+    private val _connectionState = MutableStateFlow<HidConnectionState>(HidConnectionState.NotRegistered)
+    //Activityに現在の接続状態を公開する
+    val connectionState: StateFlow<HidConnectionState> = _connectionState.asStateFlow()
+
+    //Host候補を取得(Host候補=ペアリング済みデバイス(bondedDevices)に含まれる，かつデバイスクラスがCOMPUTER)
+    fun hostCandidates(): List<BluetoothDevice> =
+        //デバイスのBluetoothアダプタにペアリング済み端末を問い合わせ
+        bluetoothAdapter?.bondedDevices
+            //BluetoothClass(Bluetooth Classic端末の機器情報)のMajor Device Class(主要な分類)がCOMPUTERの端末を絞り込む
+            ?.filter{
+                it.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.COMPUTER
+            }
+            ?.sortedBy {
+                it.name ?:""
+            }
+            ?:emptyList()
+
+    //指定のホストへの接続(切り替え)処理
+    fun connectTo(device: BluetoothDevice) {
+        val hid = bluetoothHidDevice ?: return
+        val current = connectedHost
+        //現在すでにホストに接続されていて，それが依頼されたホストでなければ接続解除してから接続
+        if (current != null && current != device){
+            hid.disconnect(current)
+        }
+        hid.connect(device)
+    }
     //ID_KEYBOARDへレポート送信
     fun sendKey(key: HidReports.Key){
         //プロキシが取得され接続が確立しているか確認
@@ -154,44 +260,7 @@ class HidService : Service() {
         )
     }
 
-    //onCreateをオーバーライド
-    override fun onCreate() {
-        super.onCreate()
-        startAsForeground()
-        bluetoothAdapter?.getProfileProxy(
-            this,
-            profileListener,
-            BluetoothProfile.HID_DEVICE)
-    }
-
-    //MainActivityでstartForegroundServiceが実行されたら起動．返り値START_STICKYはServiceが強制終了された場合にリソースに余裕があれば再起動するの意
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        return START_STICKY
-    }
-
-    //MainActivity外からタスキルされた場合に自身を終了する
-    override fun onTaskRemoved(rootIntent: Intent?) {
-        stopSelf()
-        super.onTaskRemoved(rootIntent)
-    }
-
-    //終了時
-    override fun onDestroy(){
-        bluetoothHidDevice?.unregisterApp()
-        bluetoothAdapter?.closeProfileProxy(BluetoothProfile.HID_DEVICE,bluetoothHidDevice)
-        bluetoothHidDevice = null
-        super.onDestroy()
-    }
-
-    //Binderクラスを継承するインナークラスをつくる(ここからHidServiceのメソッドにアクセス可能)
-    inner class LocalBinder : Binder() {
-        fun getService() : HidService = this@HidService
-    }
-
-    private val binder = LocalBinder()
-
-    //bindServiceで接続を要求されたときに上記のLocalBinder(HidServiceにアクセス可)を返す．MainActivityはこれを介してsendKeyを実行
-    override fun onBind(intent: Intent?): IBinder? = binder
+    // -----HidService内部処理-----
 
     //フォアグラウンドサービスの開始
     private fun startAsForeground(){
@@ -218,6 +287,13 @@ class HidService : Service() {
             notification,  //根拠となる通知本体
             ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
         )
+    }
+
+    // -----アクティビティとのバインド-----
+
+    //Binderクラスを継承するインナークラスをつくる(ここからHidServiceのメソッドにアクセス可能)
+    inner class LocalBinder : Binder() {
+        fun getService() : HidService = this@HidService
     }
 
     //通知チャネル等の定義
