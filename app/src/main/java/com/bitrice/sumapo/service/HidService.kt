@@ -241,7 +241,7 @@ class HidService : Service() {
         hid.connect(device)
     }
     //ID_KEYBOARDへレポート送信
-    fun sendKey(key: HidReports.Key){
+    fun sendKey(keycode: Int){
         //プロキシが取得され接続が確立しているか確認
         val hid = bluetoothHidDevice ?: return
         val host = connectedHost ?:return
@@ -250,7 +250,7 @@ class HidService : Service() {
         hid.sendReport(
             host,
             HidReportDescriptor.ID_KEYBOARD,
-            HidReports.keyPress(key)
+            HidReports.keyPress(keycode)
         )
         //キー解放レポートを送信
         hid.sendReport(
