@@ -318,6 +318,7 @@ class MainActivity : ComponentActivity() {
                                 Trackpad(
                                     modifier = Modifier.fillMaxSize().padding(top = 12.dp),
                                     onClick = service::sendLeftClick,
+                                    onRightClick = service::sendRightClick,
                                     onMouseMove = service::sendMouseMove,
                                     onWheel = service::sendWheel
                                 )

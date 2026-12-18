@@ -12,6 +12,8 @@ object HidReports {
     // 左Ctrlは修飾キー領域の最下位ビット。
     fun ctrlPress(): ByteArray = ByteArray(8).apply { this[0] = 1 }
 
+    fun rightPress(): ByteArray = byteArrayOf(2, 0, 0)
+
     fun leftPress(): ByteArray = byteArrayOf(1, 0, 0)
 
     fun scroll(vertical: Int, horizontal: Int): ByteArray = byteArrayOf(

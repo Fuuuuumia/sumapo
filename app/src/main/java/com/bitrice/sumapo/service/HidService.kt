@@ -59,6 +59,10 @@ class HidService : Service() {
     // 接続中のデバイス．接続されていないときはnull
     @Volatile
     private var connectedHost: BluetoothDevice? = null
+        set(value) {
+            pendingMoves.seal()
+            field = value
+        }
 
     // SDP設定(SDP=Service Discovery Protocol,Bluetoothで接続先に自機の名前，機能等を宣言する(接続先機器がそれらを調べる))
     private val sdpSetting = BluetoothHidDeviceAppSdpSettings(
@@ -246,7 +250,15 @@ class HidService : Service() {
     // タッチ処理をBluetoothの応答待ちで止めず、移動・クリック・キーの順序を保つ。
     private val inputDispatcher = Dispatchers.IO.limitedParallelism(1)
 
+    private val pendingMoves = PendingMoves()
+
     private fun enqueueInput(send: (BluetoothHidDevice, BluetoothDevice) -> Unit) {
+        // クリック・キー・スクロールをまたいで移動量を合算しない。
+        pendingMoves.seal()
+        dispatchInput(send)
+    }
+
+    private fun dispatchInput(send: (BluetoothHidDevice, BluetoothDevice) -> Unit) {
         val hid = bluetoothHidDevice ?: return
         val host = connectedHost ?: return
         serviceScope.launch(inputDispatcher) {
@@ -311,20 +323,33 @@ class HidService : Service() {
         private const val NOTIFICATION_ID = 1
     }
 
-    fun sendMouseMove(dx: Int, dy: Int) = enqueueInput { hid, host ->
+    fun sendMouseMove(dx: Int, dy: Int) {
+        if (connectedHost == null || bluetoothHidDevice == null) return
+        val batch = pendingMoves.add(dx, dy) ?: return
+        dispatchInput { hid, host ->
+            pendingMoves.seal(batch)
+            sendMovement(hid, host, batch.x, batch.y)
+        }
+    }
+
+    private fun sendMovement(hid: BluetoothHidDevice, host: BluetoothDevice, dx: Int, dy: Int) {
         var x = dx
         var y = dy
         while (x != 0 || y != 0) {
             val parts = (maxOf(kotlin.math.abs(x), kotlin.math.abs(y)) + 126) / 127
             val report = HidReports.mouseMove(x / parts, y / parts)
-            if (!hid.sendReport(host, HidReportDescriptor.ID_MOUSE, report)) return@enqueueInput
+            if (!hid.sendReport(host, HidReportDescriptor.ID_MOUSE, report)) return
             x -= x / parts
             y -= y / parts
         }
     }
 
-    fun sendLeftClick() = enqueueInput { hid, host ->
-        hid.sendReport(host, HidReportDescriptor.ID_MOUSE, HidReports.leftPress())
+    fun sendLeftClick() = sendClick(HidReports.leftPress())
+
+    fun sendRightClick() = sendClick(HidReports.rightPress())
+
+    private fun sendClick(press: ByteArray) = enqueueInput { hid, host ->
+        hid.sendReport(host, HidReportDescriptor.ID_MOUSE, press)
         hid.sendReport(host, HidReportDescriptor.ID_MOUSE, HidReports.mouseMove(0, 0))
     }
 
@@ -339,5 +364,26 @@ class HidService : Service() {
         } finally {
             if (zoom) hid.sendReport(host, keyboard, HidReports.keyRelease())
         }
+    }
+}
+
+// 送信開始前の連続移動だけをまとめる。Bluetooth送信中はロックを保持しない。
+internal class PendingMoves {
+    class Batch(var x: Int, var y: Int)
+
+    private var pending: Batch? = null
+
+    @Synchronized
+    fun add(dx: Int, dy: Int): Batch? {
+        val current = pending
+        if (current == null) return Batch(dx, dy).also { pending = it }
+        current.x += dx
+        current.y += dy
+        return null
+    }
+
+    @Synchronized
+    fun seal(batch: Batch? = null) {
+        if (batch == null || pending === batch) pending = null
     }
 }

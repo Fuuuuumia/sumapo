@@ -18,15 +18,18 @@ import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 
 @Composable
 fun Trackpad(
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
+    onRightClick: () -> Unit = {},
     onMouseMove: (Int, Int) -> Unit = { _, _ -> },
     onWheel: (Int, Int, Boolean) -> Unit = { _, _, _ -> }
 ) {
     val click by rememberUpdatedState(onClick)
+    val rightClick by rememberUpdatedState(onRightClick)
     val move by rememberUpdatedState(onMouseMove)
     val wheel by rememberUpdatedState(onWheel)
     Surface(
@@ -40,19 +43,33 @@ fun Trackpad(
                     val down = awaitFirstDown()
                     down.consume()
                     val gesture = PadGesture(viewConfiguration.touchSlop, density)
+                    val origins = mutableMapOf(down.id to down.position)
                     while (true) {
                         val event = awaitPointerEvent()
                         if (event.changes.any { it.isConsumed }) break
                         val fingers = event.changes.count { it.pressed }
-                        if (fingers == 0) {
-                            val up = event.changes.singleOrNull() ?: break
-                            if (up.changedToUp() && gesture.canTap &&
-                                up.uptimeMillis - down.uptimeMillis < viewConfiguration.longPressTimeoutMillis &&
-                                (up.position - down.position).getDistance() <= viewConfiguration.touchSlop
-                            ) {
-                                click()
+                        if (gesture.canTap || gesture.canRightTap) {
+                            for (change in event.changes) {
+                                if (change.pressed && !change.previousPressed) {
+                                    origins[change.id] = change.position
+                                }
+                                val start = origins[change.id] ?: continue
+                                if ((change.position - start).getDistance() > viewConfiguration.touchSlop) {
+                                    gesture.cancelTap()
+                                }
                             }
-                            up.consume()
+                        }
+                        if (fingers == 0) {
+                            val elapsed = event.changes.first().uptimeMillis - down.uptimeMillis
+                            if (event.changes.all { it.changedToUp() } &&
+                                elapsed < viewConfiguration.longPressTimeoutMillis
+                            ) {
+                                when {
+                                    gesture.canTap -> click()
+                                    gesture.canRightTap -> rightClick()
+                                }
+                            }
+                            event.changes.forEach { it.consume() }
                             break
                         }
                         val pan = event.calculatePan()
@@ -82,30 +99,50 @@ internal class PadGesture(
     // https://github.com/patrikflorek/Kurza
     private val sensitivity = 1.5f
 
-    private enum class Mode { TAP, MOVE, TWO, SCROLL, ZOOM, DONE }
+    private enum class Mode { TAP, MOVE, TWO, RELEASING, SCROLL, ZOOM, DONE }
 
     private var mode = Mode.TAP
     private var x = 0f
     private var y = 0f
     private var span = 0f
-    val canTap get() = mode == Mode.TAP
+    private var tapCancelled = false
+    val canTap get() = !tapCancelled && mode == Mode.TAP
+    val canRightTap get() = !tapCancelled && (mode == Mode.TWO || mode == Mode.RELEASING)
+
+    fun cancelTap() {
+        tapCancelled = true
+    }
 
     fun update(
         fingers: Int, dx: Float, dy: Float, spanChange: Float,
         move: (Int, Int) -> Unit, wheel: (Int, Int, Boolean) -> Unit
     ) {
         if (mode == Mode.DONE) return
-        if (fingers > 2 || (fingers == 1 && mode != Mode.TAP && mode != Mode.MOVE)) {
+        // 2本指タップは最後の指が離れるまで待つ。指を置き直したら無効。
+        if (fingers == 1 && (mode == Mode.TWO || mode == Mode.RELEASING)) {
+            mode = Mode.RELEASING
+            return
+        }
+        if (mode == Mode.RELEASING || fingers > 2 || (fingers == 1 && mode != Mode.TAP && mode != Mode.MOVE)) {
             mode = Mode.DONE
             return
         }
         if (fingers == 1) {
             x += dx * sensitivity
             y += dy * sensitivity
-            if (mode == Mode.TAP && hypot(x, y) <= moveThreshold * sensitivity) return
-            mode = Mode.MOVE
-            val mx = x.toInt()
-            val my = y.toInt()
+            if (mode == Mode.TAP) {
+                val distance = hypot(x, y)
+                val threshold = moveThreshold * sensitivity
+                if (distance <= threshold) return
+                // タップ判定中に保留した距離を一度に送らず、境界を超えた分から動かす。
+                val fraction = (distance - threshold) / distance
+                x *= fraction
+                y *= fraction
+                mode = Mode.MOVE
+            }
+            // 符号付きの端数を残し、反転した直後も最寄りの座標に追従する。
+            val mx = x.roundToInt()
+            val my = y.roundToInt()
             x -= mx
             y -= my
             if (mx != 0 || my != 0) move(mx, my)
@@ -114,6 +151,7 @@ internal class PadGesture(
 
         // 2本目が触れた位置を基準にし、操作中は種類を固定する。
         if (mode == Mode.TAP || mode == Mode.MOVE) {
+            if (mode == Mode.MOVE) cancelTap()
             mode = Mode.TWO
             x = 0f
             y = 0f
