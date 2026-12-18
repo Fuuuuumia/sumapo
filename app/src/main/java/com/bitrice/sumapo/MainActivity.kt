@@ -21,6 +21,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +51,8 @@ import com.bitrice.sumapo.service.HidService
 import com.bitrice.sumapo.hid.HidReports
 import com.bitrice.sumapo.input.GyroListener
 import com.bitrice.sumapo.ui.HostListScreen
+
+import com.bitrice.sumapo.ui.control.JoystickPad
 
 class MainActivity : ComponentActivity() {
 
@@ -247,6 +252,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             SumapoTheme {
                 Scaffold(
+                    bottomBar = {
+                        hidService?.let { service ->
+                            JoystickPad(
+                                modifier = Modifier.navigationBarsPadding(),
+                                onMouseMove = service::sendMouseMove
+                            )
+                        }
+                    },
                     modifier = Modifier.fillMaxSize()) { innerPadding ->
                     val service = hidService
                     if (service == null){
@@ -332,5 +345,13 @@ class MainActivity : ComponentActivity() {
             )
         }
         super.onDestroy()
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun JoystickPadPreview() {
+    SumapoTheme {
+        JoystickPad()
     }
 }
