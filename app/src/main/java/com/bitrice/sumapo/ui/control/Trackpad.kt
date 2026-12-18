@@ -18,7 +18,6 @@ import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlin.math.abs
 import kotlin.math.hypot
-import kotlin.math.roundToInt
 
 @Composable
 fun Trackpad(
@@ -130,19 +129,10 @@ internal class PadGesture(
         if (fingers == 1) {
             x += dx * sensitivity
             y += dy * sensitivity
-            if (mode == Mode.TAP) {
-                val distance = hypot(x, y)
-                val threshold = moveThreshold * sensitivity
-                if (distance <= threshold) return
-                // タップ判定中に保留した距離を一度に送らず、境界を超えた分から動かす。
-                val fraction = (distance - threshold) / distance
-                x *= fraction
-                y *= fraction
-                mode = Mode.MOVE
-            }
-            // 符号付きの端数を残し、反転した直後も最寄りの座標に追従する。
-            val mx = x.roundToInt()
-            val my = y.roundToInt()
+            if (mode == Mode.TAP && hypot(x, y) <= moveThreshold * sensitivity) return
+            mode = Mode.MOVE
+            val mx = x.toInt()
+            val my = y.toInt()
             x -= mx
             y -= my
             if (mx != 0 || my != 0) move(mx, my)

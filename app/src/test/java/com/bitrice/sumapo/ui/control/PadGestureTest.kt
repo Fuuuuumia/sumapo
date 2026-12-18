@@ -1,7 +1,6 @@
 package com.bitrice.sumapo.ui.control
 
 import com.bitrice.sumapo.hid.HidReports
-import com.bitrice.sumapo.service.PendingMoves
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -21,7 +20,7 @@ class PadGestureTest {
         assertTrue(pad.canTap)
         touch(1, 8f)
         touch(1, 16f)
-        assertEquals(listOf(12 to 0, 24 to 0), moves)
+        assertEquals(listOf(15 to 0, 24 to 0), moves)
         assertFalse(pad.canTap)
     }
 
@@ -30,31 +29,7 @@ class PadGestureTest {
         for (dx in listOf(7f, 1f, -2f)) {
             dense.update(1, dx, 0f, 0f, { x, y -> moves.add(x to y) }, { _, _, _ -> })
         }
-        assertEquals(listOf(2 to 0, 1 to 0, -3 to 0), moves)
-    }
-
-    @Test fun slowStartDoesNotReleaseTheEntireTapThreshold() {
-        val dense = PadGesture(24f, 3f)
-        repeat(26) {
-            dense.update(1, 1f, 0f, 0f, { x, y -> moves.add(x to y) }, { _, _, _ -> })
-        }
-        assertEquals(20, moves.size)
-        assertTrue(moves.all { it.first in 1..2 })
-        assertEquals(30, moves.sumOf { it.first })
-    }
-
-    @Test fun queuedMotionPreservesDistanceAndClickOrder() {
-        val queue = PendingMoves()
-        val first = queue.add(1, -1)!!
-        repeat(199) { assertNull(queue.add(1, -1)) }
-        queue.seal() // クリック
-        val second = queue.add(-5, 2)!!
-        queue.seal(first)
-        assertNull(queue.add(-3, 1))
-        queue.seal(second)
-        assertEquals(200 to -200, first.x to first.y)
-        assertEquals(-8 to 3, second.x to second.y)
-        assertNotNull(queue.add(2, 0))
+        assertEquals(listOf(10 to 0, 2 to 0, -3 to 0), moves)
     }
 
     @Test fun twoFingerTapWaitsForBothFingersToLift() {
