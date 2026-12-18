@@ -48,7 +48,7 @@ import android.util.Log
 import com.bitrice.sumapo.input.VolumeKeyHandler
 import com.bitrice.sumapo.ui.theme.SumapoTheme
 import com.bitrice.sumapo.service.HidService
-import com.bitrice.sumapo.hid.HidReports
+import com.bitrice.sumapo.hid.Keycode
 import com.bitrice.sumapo.input.GyroListener
 import com.bitrice.sumapo.ui.HostListScreen
 
@@ -238,8 +238,8 @@ class MainActivity : ComponentActivity() {
 
     //キー押下時の挙動を登録
     private val volumeKeyHandler = VolumeKeyHandler(
-        onNext = { hidService?.sendKey(HidReports.Key.PAGE_DOWN) },
-        onPrev = { hidService?.sendKey(HidReports.Key.PAGE_UP) },
+        onNext = { hidService?.sendKey(Keycode.PAGE_DOWN) },
+        onPrev = { hidService?.sendKey(Keycode.PAGE_UP) },
     )
 
     //キー押下をVolumekeyHandlerに転送
