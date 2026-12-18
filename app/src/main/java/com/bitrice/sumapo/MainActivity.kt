@@ -256,9 +256,22 @@ class MainActivity : ComponentActivity() {
                         val hosts = remember(state) {
                             service.hostCandidates()
                         }
+                        val autoAddress by service.autoConnectAddress.collectAsState()
                         HostListScreen(
                             hosts = hosts,
                             state = state,
+                            autoConnectAddress = autoAddress,
+                            onToggleAutoConnect = {
+                                device->
+                                    service.setAutoConnect(
+                                        if(device.address == autoAddress){
+                                            null
+                                        } else {
+                                            device
+                                        }
+                                    )
+
+                            },
                             onSelect = {
                                 service.connectTo(it)
                             },

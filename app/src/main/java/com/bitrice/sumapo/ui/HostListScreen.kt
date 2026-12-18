@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.material3.Button
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Switch
 
 import android.bluetooth.BluetoothDevice
 
@@ -23,6 +24,8 @@ import com.bitrice.sumapo.service.HidConnectionState
 fun HostListScreen (
     hosts: List<BluetoothDevice>,
     state: HidConnectionState,
+    autoConnectAddress: String?,
+    onToggleAutoConnect: (BluetoothDevice) -> Unit,
     onSelect: (BluetoothDevice) -> Unit,
     onPairRequest: () -> Unit,
     modifier: Modifier = Modifier
@@ -41,10 +44,22 @@ fun HostListScreen (
                 else -> ""
             }
             ListItem(
+                //PC名
                 headlineContent = {
                     Text(device.name ?: device.address)
-                },                supportingContent = {
+                },
+                //接続状態を表示
+                supportingContent = {
                     Text(status)
+                },
+                //自動接続設定のトグル
+                trailingContent = {
+                    Switch(
+                        checked = device.address == autoConnectAddress,
+                        onCheckedChange = {
+                            onToggleAutoConnect(device)
+                        }
+                    )
                 },
                 //デバイスが選択されたら処理を実行
                 modifier = Modifier.clickable{

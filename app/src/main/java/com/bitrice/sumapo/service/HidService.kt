@@ -10,6 +10,14 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -31,6 +39,7 @@ import android.widget.Toast
 
 import com.bitrice.sumapo.hid.HidReportDescriptor
 import com.bitrice.sumapo.hid.HidReports
+import com.bitrice.sumapo.data.AutoConnectStore
 
 
 //Serviceクラスを継承するHidServiceクラス
@@ -93,6 +102,7 @@ class HidService : Service() {
 
     //終了時
     override fun onDestroy(){
+        serviceScope.cancel()
         bluetoothHidDevice?.unregisterApp()
         bluetoothAdapter?.closeProfileProxy(BluetoothProfile.HID_DEVICE,bluetoothHidDevice)
         bluetoothHidDevice = null
@@ -150,24 +160,16 @@ class HidService : Service() {
             if (!registered) return
 
             // ペアリング済みの機器の中から、種類がコンピュータのものを探す
-            val pc = bluetoothAdapter?.bondedDevices?.firstOrNull {
-                it.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.COMPUTER
-            }
-
-            if (pc == null) {
-                Toast.makeText(
-                    this@HidService,
-                    "ペアリング済みのデバイスがありません",
-                    Toast.LENGTH_LONG
-                ).show()
-            } else {
-                Toast.makeText(
-                    this@HidService,
-                    "${pc.name} に接続します",
-                    Toast.LENGTH_SHORT
-                ).show()
-                //ホスト(MajorClass = COMPUTER)へ接続
-                bluetoothHidDevice?.connect(pc)   // 結果は onConnectionStateChanged に引き継がれる
+            serviceScope.launch {
+                //自動接続端末が設定されているか確認，設定されていなければ無視
+                val address = autoConnectStore.address.first() ?: return@launch
+                val pc = bluetoothAdapter?.bondedDevices?.firstOrNull { it.address == address }
+                // スマホ側でペアリング解除されている場合は自動接続設定を消去
+                if (pc == null) {
+                    autoConnectStore.set(null)
+                } else {
+                    bluetoothHidDevice?.connect(pc)
+                }
             }
 
 
@@ -195,6 +197,20 @@ class HidService : Service() {
     }
 
     // -----Activityへ提供する機能-----
+
+    // HidServiceが起動している間だけ動くコルーチンを保持
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val autoConnectStore by lazy { AutoConnectStore(this) }
+
+    // 画面に公開する．stateIn で Flow を StateFlow に変える
+    val autoConnectAddress: StateFlow<String?> by lazy {
+        autoConnectStore.address.stateIn(serviceScope, SharingStarted.Eagerly, null)
+    }
+
+    // 画面から呼ぶ
+    fun setAutoConnect(device: BluetoothDevice?) {
+        serviceScope.launch { autoConnectStore.set(device?.address) }
+    }
 
     //現在の接続状態
     private val _connectionState = MutableStateFlow<HidConnectionState>(HidConnectionState.NotRegistered)
