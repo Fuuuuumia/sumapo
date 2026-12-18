@@ -4,6 +4,8 @@ package com.bitrice.sumapo.memo
 data class MemoPage(
     val title: String,
     val blocks: List<MemoBlock>,
+    // 元テキスト内で，このページの見出し行が始まる位置（編集画面のページ移動に使う）
+    val startOffset: Int,
 )
 
 // ページの中身
@@ -23,11 +25,13 @@ fun parseMemo(text: String): List<MemoPage> {
     val pages = mutableListOf<MemoPage>()
     var title: String? = null
     var blocks = mutableListOf<MemoBlock>()
+    var start = 0
+    var offset = 0
 
     fun flush() {
         // 最初の見出しより前に何も書かれていなければページにしない
         if (title != null || blocks.isNotEmpty()) {
-            pages += MemoPage(title.orEmpty(), blocks)
+            pages += MemoPage(title.orEmpty(), blocks, start)
         }
     }
 
@@ -39,11 +43,17 @@ fun parseMemo(text: String): List<MemoPage> {
                 flush()
                 title = line.removePrefix("# ").trim()
                 blocks = mutableListOf()
+                start = offset
             }
             line.startsWith("- ") -> blocks += MemoBlock.Bullet(line.removePrefix("- ").trim())
             line.isNotEmpty() -> blocks += MemoBlock.Paragraph(line)
         }
+        offset += rawLine.length + 1
     }
     flush()
     return pages
 }
+
+// テキスト内の位置 offset が何ページ目にあるか（見出しより前なら 0）
+fun List<MemoPage>.pageIndexAt(offset: Int): Int =
+    indexOfLast { it.startOffset <= offset }.coerceAtLeast(0)

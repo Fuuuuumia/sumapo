@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bitrice.sumapo.slide.SlideApp
@@ -30,15 +32,45 @@ import com.bitrice.sumapo.ui.theme.menuSurface
 // 上部バーから開くメニューの種類
 enum class TopBarMenu { MORE, APP_SELECT }
 
-// 「…」ボタンから開くメニュー（項目の中身は後で作る）
+// 「…」ボタンから開くメニュー（設定・メモ入力の中身は後で作る）
 @Composable
-fun MoreMenu(modifier: Modifier = Modifier) {
+fun MoreMenu(
+    editing: Boolean,
+    onToggleEditMode: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier
             .width(260.dp)
             .menuSurface()
             .padding(6.dp),
     ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(44.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(SumapoColors.White10)
+                .clickable(onClick = onToggleEditMode)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(SumapoIcons.Pencil, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+            Text(
+                text = if (editing) "発表者モードに戻る" else "編集モードに切り替え",
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        Spacer(
+            Modifier
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(SumapoColors.White12),
+        )
         ComingSoonItem("設定（速度・ダーク/ライト）")
         ComingSoonItem("メモ入力")
     }

@@ -130,6 +130,7 @@ fun PresenterScreen(
             connection = state.connection,
             app = state.app,
             openMenu = state.openMenu,
+            editing = false,
             onEvent = onEvent,
         )
     }

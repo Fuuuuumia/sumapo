@@ -49,4 +49,16 @@ class MemoTest {
         assertEquals(emptyList<MemoPage>(), parseMemo(""))
         assertEquals(emptyList<MemoPage>(), parseMemo("\n\n"))
     }
+
+    @Test
+    fun `カーソル位置からページを求める`() {
+        val pages = parseMemo(sample)
+        val demoStart = sample.indexOf("# デモ")
+
+        assertEquals(demoStart, pages[1].startOffset)
+        assertEquals(0, pages.pageIndexAt(0))
+        assertEquals(0, pages.pageIndexAt(demoStart - 1))
+        assertEquals(1, pages.pageIndexAt(demoStart))
+        assertEquals(1, pages.pageIndexAt(sample.length))
+    }
 }

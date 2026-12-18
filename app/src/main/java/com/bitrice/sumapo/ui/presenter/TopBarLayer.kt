@@ -10,12 +10,13 @@ import androidx.compose.ui.unit.dp
 import com.bitrice.sumapo.slide.SlideApp
 import com.bitrice.sumapo.ui.UiEvent
 
-// 上部バーと，そこから開くメニュー。画面の一番上に重ねる
+// 上部バーと，そこから開くメニュー。画面の一番上に重ねる（発表者モード・編集モード共通）
 @Composable
 fun BoxScope.TopBarLayer(
     connection: ConnectionInfo,
     app: SlideApp,
     openMenu: TopBarMenu?,
+    editing: Boolean,
     onEvent: (UiEvent) -> Unit,
 ) {
     if (openMenu != null) {
@@ -33,6 +34,8 @@ fun BoxScope.TopBarLayer(
     )
     when (openMenu) {
         TopBarMenu.MORE -> MoreMenu(
+            editing = editing,
+            onToggleEditMode = { onEvent(UiEvent.ToggleEditMode) },
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(top = MenuTop, end = 12.dp),

@@ -2,10 +2,12 @@ package com.bitrice.sumapo.ui.presenter
 
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import com.bitrice.sumapo.memo.parseMemo
 import com.bitrice.sumapo.slide.SlideApp
 import com.bitrice.sumapo.stopwatch.Stopwatch
+import com.bitrice.sumapo.ui.edit.EditModeScreen
 
 // HTML モック（01〜10）と同じ状態を Android Studio のプレビューで確認するためのもの
 
@@ -130,3 +132,14 @@ private fun Preview08Menu() = Presenter(sampleState.copy(openMenu = TopBarMenu.M
 @Preview(name = "09 ソフト選択", widthDp = 390, heightDp = 844)
 @Composable
 private fun Preview09AppSelect() = Presenter(sampleState.copy(openMenu = TopBarMenu.APP_SELECT))
+
+@Preview(name = "10 編集モード", widthDp = 390, heightDp = 844)
+@Composable
+private fun Preview10Edit() = EditModeScreen(
+    connection = sampleState.connection,
+    app = SlideApp.CANVA,
+    openMenu = null,
+    memo = TextFieldValue(sampleMemo),
+    onMemoChange = {},
+    onEvent = {},
+)
