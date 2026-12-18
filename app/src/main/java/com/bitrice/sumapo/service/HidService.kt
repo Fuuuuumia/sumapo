@@ -40,7 +40,7 @@ import android.widget.Toast
 import com.bitrice.sumapo.hid.HidReportDescriptor
 import com.bitrice.sumapo.hid.HidReports
 import com.bitrice.sumapo.data.AutoConnectStore
-
+import com.bitrice.sumapo.hid.KeyStroke
 
 //Serviceクラスを継承するHidServiceクラス
 class HidService : Service() {
@@ -241,7 +241,7 @@ class HidService : Service() {
         hid.connect(device)
     }
     //ID_KEYBOARDへレポート送信
-    fun sendKey(keycode: Int){
+    fun sendKey(stroke: KeyStroke){
         //プロキシが取得され接続が確立しているか確認
         val hid = bluetoothHidDevice ?: return
         val host = connectedHost ?:return
@@ -250,7 +250,7 @@ class HidService : Service() {
         hid.sendReport(
             host,
             HidReportDescriptor.ID_KEYBOARD,
-            HidReports.keyPress(keycode)
+            HidReports.keyPress(stroke)
         )
         //キー解放レポートを送信
         hid.sendReport(
