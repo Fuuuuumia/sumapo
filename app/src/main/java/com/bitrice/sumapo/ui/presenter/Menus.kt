@@ -28,7 +28,36 @@ import com.bitrice.sumapo.ui.theme.SumapoColors
 import com.bitrice.sumapo.ui.theme.menuSurface
 
 // 上部バーから開くメニューの種類
-enum class TopBarMenu { APP_SELECT }
+enum class TopBarMenu { MORE, APP_SELECT }
+
+// 「…」ボタンから開くメニュー（項目の中身は後で作る）
+@Composable
+fun MoreMenu(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .width(260.dp)
+            .menuSurface()
+            .padding(6.dp),
+    ) {
+        ComingSoonItem("設定（速度・ダーク/ライト）")
+        ComingSoonItem("メモ入力")
+    }
+}
+
+// まだ使えない項目（タップできない）
+@Composable
+private fun ComingSoonItem(label: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = SumapoColors.TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text("準備中", color = SumapoColors.TextSecondary, fontSize = 11.sp)
+    }
+}
 
 // スライドソフトの選択メニュー
 @Composable

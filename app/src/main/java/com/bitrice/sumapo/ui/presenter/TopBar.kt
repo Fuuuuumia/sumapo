@@ -28,13 +28,14 @@ import com.bitrice.sumapo.ui.component.SumapoIcons
 import com.bitrice.sumapo.ui.theme.SumapoColors
 import com.bitrice.sumapo.ui.theme.glass
 
-// 画面上部のバー
+// 画面上部のバー：接続先とスライドソフトを示すピル＋「…」ボタン
 @Composable
 fun TopBar(
     connection: ConnectionInfo,
     app: SlideApp,
     onHostClick: () -> Unit,
     onAppClick: () -> Unit,
+    onMoreClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -63,6 +64,16 @@ fun TopBar(
                     .background(SumapoColors.White18),
             )
             AppSelector(app = app, onClick = onAppClick)
+        }
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .glass(CircleShape)
+                .clip(CircleShape)
+                .clickable(onClick = onMoreClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(SumapoIcons.More, contentDescription = "メニュー", tint = SumapoColors.TextPrimary, modifier = Modifier.size(18.dp))
         }
     }
 }

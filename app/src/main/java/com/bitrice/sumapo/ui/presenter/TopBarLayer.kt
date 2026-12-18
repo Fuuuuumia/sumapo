@@ -26,11 +26,17 @@ fun BoxScope.TopBarLayer(
         app = app,
         onHostClick = { onEvent(UiEvent.HostClick) },
         onAppClick = { onEvent(UiEvent.AppMenuClick) },
+        onMoreClick = { onEvent(UiEvent.MoreClick) },
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 12.dp, end = 12.dp, top = 14.dp),
     )
     when (openMenu) {
+        TopBarMenu.MORE -> MoreMenu(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = MenuTop, end = 12.dp),
+        )
         // 「…」ボタン（44dp＋間隔 8dp）の左にそろえる
         TopBarMenu.APP_SELECT -> AppSelectMenu(
             selected = app,

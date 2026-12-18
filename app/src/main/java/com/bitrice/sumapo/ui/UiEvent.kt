@@ -7,6 +7,7 @@ sealed interface UiEvent {
     // 上部バー
     data object HostClick : UiEvent
     data object AppMenuClick : UiEvent
+    data object MoreClick : UiEvent
     data object DismissMenu : UiEvent
     data class SelectApp(val app: SlideApp) : UiEvent
 }
