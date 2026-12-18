@@ -2,7 +2,7 @@ package com.bitrice.sumapo.hid
 
 // キーボードのキー番号（HID Usage Tables「Keyboard/Keypad Page (0x07)」の Usage ID）
 // ディスクリプタで宣言した範囲（0x00〜0x65）のキーをすべて定義
-object Keycode {
+object KeyCode {
     // 0x00〜0x03 はエラー表示などに予約されている．押していない状態は 0x00
     const val NONE = 0x00
 
@@ -107,7 +107,7 @@ object Keycode {
 }
 
 // 修飾キー
-object Modifier {
+object KeyModifier {
     const val NONE = 0x00
     const val CTRL = 0x01
     const val SHIFT = 0x02

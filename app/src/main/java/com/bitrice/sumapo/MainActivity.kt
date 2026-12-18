@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Column
 
 import android.content.pm.PackageManager
 import android.content.Intent
@@ -49,12 +50,13 @@ import android.util.Log
 import com.bitrice.sumapo.input.VolumeKeyHandler
 import com.bitrice.sumapo.ui.theme.SumapoTheme
 import com.bitrice.sumapo.service.HidService
-import com.bitrice.sumapo.hid.Keycode
+import com.bitrice.sumapo.hid.KeyCode
 import com.bitrice.sumapo.input.GyroListener
 import com.bitrice.sumapo.ui.HostListScreen
-
+import com.bitrice.sumapo.hid.KeyStroke
 import com.bitrice.sumapo.ui.control.JoystickPad
-
+import com.bitrice.sumapo.slide.SlideApp
+import com.bitrice.sumapo.ui.control.ShortcutButton
 class MainActivity : ComponentActivity() {
 
 //-----ランタイム権限の検証-----
@@ -206,6 +208,9 @@ class MainActivity : ComponentActivity() {
     }
 
 
+    //選択中のスライドソフト（後で画面上部から選べるようにする）
+    private var selectedApp by mutableStateOf(SlideApp.GOOGLE_SLIDES)
+
 //-----HidService管理-----
 
     //HidServiceを起動
@@ -239,8 +244,8 @@ class MainActivity : ComponentActivity() {
 
     //キー押下時の挙動を登録
     private val volumeKeyHandler = VolumeKeyHandler(
-        onNext = { hidService?.sendKey(Keycode.PAGE_DOWN) },
-        onPrev = { hidService?.sendKey(Keycode.PAGE_UP) },
+        onNext = { hidService?.sendKey(KeyStroke(KeyCode.PAGE_DOWN)) },
+        onPrev = { hidService?.sendKey(KeyStroke(KeyCode.PAGE_UP)) },
     )
 
     //キー押下をVolumekeyHandlerに転送
@@ -256,10 +261,13 @@ class MainActivity : ComponentActivity() {
                 Scaffold(
                     bottomBar = {
                         hidService?.let { service ->
-                            JoystickPad(
-                                modifier = Modifier.navigationBarsPadding(),
-                                onMouseMove = service::sendMouseMove
-                            )
+                            Column(modifier = Modifier.navigationBarsPadding()) {
+                                ShortcutButton(
+                                    app = selectedApp,
+                                    onPress = { service.sendKey(it) },
+                                )
+                                JoystickPad(onMouseMove = service::sendMouseMove)
+                            }
                         }
                     },
                     modifier = Modifier.fillMaxSize()) { innerPadding ->
