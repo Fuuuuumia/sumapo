@@ -10,4 +10,8 @@ sealed interface UiEvent {
     data object MoreClick : UiEvent
     data object DismissMenu : UiEvent
     data class SelectApp(val app: SlideApp) : UiEvent
+
+    // 発表者メモのページ切り替え（PC には何も送らない）
+    data object PrevMemoPage : UiEvent
+    data object NextMemoPage : UiEvent
 }

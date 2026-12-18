@@ -54,6 +54,19 @@ fun PresenterScreen(
                 .padding(start = 22.dp, end = 96.dp, top = 128.dp, bottom = 156.dp),
         )
 
+        // メモのページ切り替え（2ページ以上あるときだけ）
+        if (state.memoPages.size >= 2) {
+            MemoPageButtons(
+                canPrev = state.memoPageIndex > 0,
+                canNext = state.memoPageIndex < state.memoPages.lastIndex,
+                onPrev = { onEvent(UiEvent.PrevMemoPage) },
+                onNext = { onEvent(UiEvent.NextMemoPage) },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 14.dp, bottom = 92.dp),
+            )
+        }
+
         // ストップウォッチ
         StopwatchPill(
             state = stopwatch,
