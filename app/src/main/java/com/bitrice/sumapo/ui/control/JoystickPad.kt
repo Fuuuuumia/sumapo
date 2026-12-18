@@ -46,7 +46,6 @@ fun JoystickPad(
         while (isActive && direction.value != Offset.Zero) {
             val axis = direction.value
 
-            axis.getDistance()
             val dx = (axis.x * speed).roundToInt()
             val dy = (-axis.y * speed).roundToInt()
             currentOnMouseMove(dx, dy)

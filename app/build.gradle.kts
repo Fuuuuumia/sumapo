@@ -54,4 +54,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation("io.github.swordfish90:padkit:1.0.0")
+    
+//    datastore
+    implementation(libs.androidx.datastore.preferences)
 }
