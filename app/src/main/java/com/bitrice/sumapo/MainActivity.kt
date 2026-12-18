@@ -12,30 +12,30 @@ import android.bluetooth.BluetoothManager
 import androidx.core.content.ContextCompat
 
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.Column
 
 import android.content.pm.PackageManager
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.ComponentName
 import android.content.Context
+
+import android.graphics.Color
 
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -52,11 +52,10 @@ import com.bitrice.sumapo.ui.theme.SumapoTheme
 import com.bitrice.sumapo.service.HidService
 import com.bitrice.sumapo.hid.KeyCode
 import com.bitrice.sumapo.input.GyroListener
-import com.bitrice.sumapo.ui.HostListScreen
 import com.bitrice.sumapo.hid.KeyStroke
+import com.bitrice.sumapo.ui.SumapoApp
 import com.bitrice.sumapo.ui.control.JoystickPad
-import com.bitrice.sumapo.slide.SlideApp
-import com.bitrice.sumapo.ui.control.ShortcutButton
+
 class MainActivity : ComponentActivity() {
 
 //-----ランタイム権限の検証-----
@@ -208,9 +207,6 @@ class MainActivity : ComponentActivity() {
     }
 
 
-    //選択中のスライドソフト（後で画面上部から選べるようにする）
-    private var selectedApp by mutableStateOf(SlideApp.GOOGLE_SLIDES)
-
 //-----HidService管理-----
 
     //HidServiceを起動
@@ -255,58 +251,37 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        enableEdgeToEdge()
+        // 画面はいつも暗い配色なので，ステータスバーなどの文字は明るくする
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
         setContent {
-            SumapoTheme {
-                Scaffold(
-                    bottomBar = {
-                        hidService?.let { service ->
-                            Column(modifier = Modifier.navigationBarsPadding()) {
-                                ShortcutButton(
-                                    app = selectedApp,
-                                    onPress = { service.sendKey(it) },
-                                )
-                                JoystickPad(onMouseMove = service::sendMouseMove)
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    val service = hidService
-                    if (service == null){
-                        Text("起動中⋯",modifier = Modifier.padding(innerPadding))
-                    }  else {
-                        val state by service.connectionState.collectAsState()
-                        val hosts = remember(state) {
-                            service.hostCandidates()
-                        }
-                        val autoAddress by service.autoConnectAddress.collectAsState()
-                        HostListScreen(
-                            hosts = hosts,
-                            state = state,
-                            autoConnectAddress = autoAddress,
-                            onToggleAutoConnect = {
-                                device->
-                                    service.setAutoConnect(
-                                        if(device.address == autoAddress){
-                                            null
-                                        } else {
-                                            device
-                                        }
-                                    )
-
-                            },
-                            onSelect = {
-                                service.connectTo(it)
-                            },
-                            onPairRequest = {
-                                requestPairing()
-                            },
-                            modifier = Modifier.padding(innerPadding),
-                        )
+            SumapoTheme(darkTheme = true) {
+                val service = hidService
+                if (service == null) {
+                    Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                        Text("起動中⋯", modifier = Modifier.padding(innerPadding))
                     }
+                } else {
+                    val state by service.connectionState.collectAsState()
+                    val autoAddress by service.autoConnectAddress.collectAsState()
+                    SumapoApp(
+                        connectionState = state,
+                        hostCandidates = service::hostCandidates,
+                        autoConnectAddress = autoAddress,
+                        onToggleAutoConnect = { device ->
+                            service.setAutoConnect(
+                                if (device.address == autoAddress) null else device
+                            )
+                        },
+                        onConnect = service::connectTo,
+                        onPairRequest = { requestPairing() },
+                        onSendKey = service::sendKey,
+                        onMouseMove = service::sendMouseMove,
+                    )
                 }
             }
-
         }
         ensurePermissions()
     }

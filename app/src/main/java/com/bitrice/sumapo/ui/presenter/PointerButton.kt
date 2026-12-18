@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
@@ -28,6 +29,7 @@ import com.bitrice.sumapo.ui.theme.glass
 // 押したまま指を動かしてもポインターは動かさない（移動はジャイロで行う）
 @Composable
 fun PointerButton(
+    enabled: Boolean,
     active: Boolean,
     onPressChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -37,13 +39,15 @@ fun PointerButton(
     Box(
         modifier = modifier
             .width(64.dp)
+            .alpha(if (enabled) 1f else 0.35f)
             .glass(
                 shape = shape,
                 fill = if (active) SumapoColors.Red.copy(alpha = 0.4f) else SumapoColors.GlassFill,
                 border = if (active) SumapoColors.RedBorder else SumapoColors.GlassBorder,
             )
             .clip(shape)
-            .pointerInput(Unit) {
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
                 detectTapGestures(
                     onPress = {
                         currentOnPressChange(true)

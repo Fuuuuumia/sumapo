@@ -19,6 +19,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
@@ -56,7 +58,15 @@ class StopwatchState(initial: Stopwatch, private val clock: () -> Long) {
 
 @Composable
 fun rememberStopwatchState(initial: Stopwatch = Stopwatch()): StopwatchState =
-    remember { StopwatchState(initial, SystemClock::elapsedRealtime) }
+    rememberSaveable(saver = StopwatchSaver) { StopwatchState(initial, SystemClock::elapsedRealtime) }
+
+// 画面が作り直されても計測を続けられるように保存する（-1 は止まっている）
+private val StopwatchSaver = listSaver<StopwatchState, Long>(
+    save = { listOf(it.value.accumulatedMillis, it.value.startedAt ?: -1L) },
+    restore = { (accumulated, startedAt) ->
+        StopwatchState(Stopwatch(accumulated, startedAt.takeIf { it >= 0 }), SystemClock::elapsedRealtime)
+    },
+)
 
 // 経過時間の表示（スタート／一時停止，リセットボタン付き）
 @Composable

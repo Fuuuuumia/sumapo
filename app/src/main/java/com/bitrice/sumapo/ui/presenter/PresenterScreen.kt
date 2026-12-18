@@ -28,6 +28,8 @@ data class PresenterUiState(
     val memoPages: List<MemoPage> = emptyList(),
     val memoPageIndex: Int = 0,
 
+    // 選択中のソフトでポインターを使えるか
+    val pointerEnabled: Boolean = true,
     // ポインターを表示中
     val pointerActive: Boolean = false,
 
@@ -48,21 +50,33 @@ fun PresenterScreen(
     onEvent: (UiEvent) -> Unit,
     modifier: Modifier = Modifier,
     stopwatch: StopwatchState = rememberStopwatchState(),
+    // カーソルタブを選んだとき，メモの代わりに出す操作部品
+    cursorPad: @Composable (Modifier) -> Unit = {},
 ) {
+    val cursorMode = state.selectedTab == PresenterTab.CURSOR
     val panel = state.panel?.takeIf { state.selectedTab?.opensPanel == true }
 
     ScreenScaffold(modifier) {
-        // メモ
-        MemoArea(
-            pages = state.memoPages,
-            pageIndex = state.memoPageIndex,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(start = 22.dp, end = 96.dp, top = 128.dp, bottom = 156.dp),
-        )
+        // メモ（カーソルタブではカーソルの操作部品）
+        if (cursorMode) {
+            cursorPad(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = 12.dp, end = 90.dp, bottom = 150.dp),
+            )
+        } else {
+            MemoArea(
+                pages = state.memoPages,
+                pageIndex = state.memoPageIndex,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(start = 22.dp, end = 96.dp, top = 128.dp, bottom = 156.dp),
+            )
+        }
 
         // ポインター召喚
         PointerButton(
+            enabled = state.pointerEnabled,
             active = state.pointerActive,
             onPressChange = { onEvent(UiEvent.PointerPress(it)) },
             modifier = Modifier
@@ -72,7 +86,7 @@ fun PresenterScreen(
         )
 
         // メモのページ切り替え（2ページ以上あるときだけ）
-        if (state.memoPages.size >= 2 && panel == null) {
+        if (state.memoPages.size >= 2 && panel == null && !cursorMode) {
             MemoPageButtons(
                 canPrev = state.memoPageIndex > 0,
                 canNext = state.memoPageIndex < state.memoPages.lastIndex,
