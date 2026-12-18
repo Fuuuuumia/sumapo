@@ -19,6 +19,10 @@ sealed interface UiEvent {
     // ポインター召喚ボタンを押した（true）・離した（false）
     data class PointerPress(val pressed: Boolean) : UiEvent
 
-    // 下部タブ
+    // 下部タブとパネル
     data class TabClick(val tab: PresenterTab) : UiEvent
+
+    // パネル（画面／タイマー／演出）
+    data class PanelItemClick(val index: Int) : UiEvent
+    data object DismissPanel : UiEvent
 }

@@ -1,5 +1,6 @@
 package com.bitrice.sumapo.ui.presenter
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +35,8 @@ data class PresenterUiState(
     val selectedTab: PresenterTab? = null,
     // 選択中のソフトでは使えないタブ
     val disabledTabs: Set<PresenterTab> = emptySet(),
+    // 開いているパネル（画面／タイマー／演出のタブを選んでいるとき）
+    val panel: PanelState? = null,
 )
 
 // 発表者モードの画面
@@ -46,6 +49,8 @@ fun PresenterScreen(
     modifier: Modifier = Modifier,
     stopwatch: StopwatchState = rememberStopwatchState(),
 ) {
+    val panel = state.panel?.takeIf { state.selectedTab?.opensPanel == true }
+
     ScreenScaffold(modifier) {
         // メモ
         MemoArea(
@@ -67,7 +72,7 @@ fun PresenterScreen(
         )
 
         // メモのページ切り替え（2ページ以上あるときだけ）
-        if (state.memoPages.size >= 2) {
+        if (state.memoPages.size >= 2 && panel == null) {
             MemoPageButtons(
                 canPrev = state.memoPageIndex > 0,
                 canNext = state.memoPageIndex < state.memoPages.lastIndex,
@@ -85,10 +90,34 @@ fun PresenterScreen(
             modifier = Modifier.padding(start = 12.dp, top = 68.dp),
         )
 
+        // パネル（外をタップしたら閉じる）
+        if (panel != null) {
+            DismissLayer(
+                onDismiss = { onEvent(UiEvent.DismissPanel) },
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(SumapoColors.Scrim),
+            )
+            val tabs = PresenterTab.entries
+            ShortcutPanel(
+                state = panel,
+                onItemClick = { onEvent(UiEvent.PanelItemClick(it)) },
+                // 端のタブにつながるときは，その側の角を丸めない
+                squareBottomStart = state.selectedTab == tabs.first(),
+                squareBottomEnd = state.selectedTab == tabs.last(),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    // 左右は下部タブの内側の端（12dp＋余白 6dp）にそろえる
+                    .padding(start = 18.dp, end = 18.dp, top = 128.dp, bottom = 88.dp),
+            )
+        }
+
         // 下部タブ
         BottomTabBar(
             selected = state.selectedTab,
             disabled = state.disabledTabs,
+            panelOpen = panel != null,
             onSelect = { onEvent(UiEvent.TabClick(it)) },
             modifier = Modifier
                 .align(Alignment.BottomCenter)

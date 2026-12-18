@@ -33,6 +33,37 @@ private val sampleState = PresenterUiState(
 )
 
 // running: 動いている途中の表示にする（モック 01〜07）
+// パネルの項目は下から順に並べる
+private val screenPanel = PanelState(
+    title = "画面",
+    items = listOf(
+        PanelItem("画面を黒くする", "?"),
+        PanelItem("画面を白くする", "?"),
+    ),
+    focusedIndex = 0,
+)
+
+private val timerPanel = PanelState(
+    title = "タイマー（Canva標準）",
+    items = (1..9).map { PanelItem("$it 分", "$it") },
+    focusedIndex = 4,
+)
+
+private val effectPanel = PanelState(
+    title = "演出（マジックショートカット）",
+    items = listOf(
+        PanelItem("ぼかし（解除）", "B", active = true),
+        PanelItem("クワイエット", "Q"),
+        PanelItem("バブル", "O"),
+        PanelItem("紙吹雪", "C"),
+        PanelItem("ドラムロール", "D"),
+        PanelItem("カーテンコール", "U"),
+        PanelItem("マイクドロップ", "M"),
+        PanelItem("ジングルベル", "?"),
+    ),
+    focusedIndex = 3,
+)
+
 @Composable
 private fun Presenter(state: PresenterUiState, elapsedMillis: Long = 0, running: Boolean = false) {
     val now = SystemClock.elapsedRealtime()
@@ -57,6 +88,30 @@ private fun PreviewDisconnected() = Presenter(PresenterUiState())
 @Composable
 private fun PreviewConnecting() =
     Presenter(PresenterUiState(connection = ConnectionInfo(ConnectionStatus.CONNECTING, "MY-LAPTOP")))
+
+@Preview(name = "03 画面パネル", widthDp = 390, heightDp = 844)
+@Composable
+private fun Preview03PanelScreen() = Presenter(
+    sampleState.copy(selectedTab = PresenterTab.SCREEN, panel = screenPanel),
+    elapsedMillis = 204_570,
+    running = true,
+)
+
+@Preview(name = "04 タイマーパネル", widthDp = 390, heightDp = 844)
+@Composable
+private fun Preview04PanelTimer() = Presenter(
+    sampleState.copy(selectedTab = PresenterTab.TIMER, panel = timerPanel),
+    elapsedMillis = 204_570,
+    running = true,
+)
+
+@Preview(name = "05 演出パネル", widthDp = 390, heightDp = 844)
+@Composable
+private fun Preview05PanelEffect() = Presenter(
+    sampleState.copy(selectedTab = PresenterTab.EFFECT, panel = effectPanel),
+    elapsedMillis = 204_570,
+    running = true,
+)
 
 @Preview(name = "使えないタブ（グレーアウト）", widthDp = 390, heightDp = 844)
 @Composable
