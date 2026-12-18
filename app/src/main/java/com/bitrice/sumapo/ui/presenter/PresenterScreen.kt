@@ -8,13 +8,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.bitrice.sumapo.memo.MemoPage
 import com.bitrice.sumapo.slide.SlideApp
 import com.bitrice.sumapo.ui.UiEvent
 import com.bitrice.sumapo.ui.theme.SumapoColors
@@ -25,6 +28,10 @@ data class PresenterUiState(
     val connection: ConnectionInfo = ConnectionInfo(),
     val app: SlideApp = SlideApp.CANVA,
     val openMenu: TopBarMenu? = null,
+
+    // 発表者メモ
+    val memoPages: List<MemoPage> = emptyList(),
+    val memoPageIndex: Int = 0,
 )
 
 // 発表者モードの画面
@@ -39,7 +46,9 @@ fun PresenterScreen(
 ) {
     ScreenScaffold(modifier) {
         // メモ
-        Box(
+        MemoArea(
+            pages = state.memoPages,
+            pageIndex = state.memoPageIndex,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(start = 22.dp, end = 96.dp, top = 128.dp, bottom = 156.dp),
@@ -77,4 +86,24 @@ fun PresenterScreen(
             onEvent = onEvent,
         )
     }
+}
+
+@Composable
+private fun MemoArea(pages: List<MemoPage>, pageIndex: Int, modifier: Modifier = Modifier) {
+    val page = pages.getOrNull(pageIndex)
+    if (page == null) {
+        Text(
+            text = "メモがありません",
+            color = SumapoColors.TextSecondary,
+            fontSize = 12.sp,
+            modifier = modifier,
+        )
+        return
+    }
+    MemoView(
+        page = page,
+        pageIndex = pageIndex,
+        pageCount = pages.size,
+        modifier = modifier.verticalScroll(rememberScrollState()),
+    )
 }
