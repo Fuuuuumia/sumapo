@@ -58,6 +58,11 @@ private fun PreviewDisconnected() = Presenter(PresenterUiState())
 private fun PreviewConnecting() =
     Presenter(PresenterUiState(connection = ConnectionInfo(ConnectionStatus.CONNECTING, "MY-LAPTOP")))
 
+@Preview(name = "使えないタブ（グレーアウト）", widthDp = 390, heightDp = 844)
+@Composable
+private fun PreviewDisabledTab() =
+    Presenter(sampleState.copy(selectedTab = PresenterTab.TIMER, disabledTabs = setOf(PresenterTab.SCREEN)))
+
 @Preview(name = "07 ポインター召喚中", widthDp = 390, heightDp = 844)
 @Composable
 private fun Preview07Pointer() =

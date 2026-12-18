@@ -1,6 +1,7 @@
 package com.bitrice.sumapo.ui
 
 import com.bitrice.sumapo.slide.SlideApp
+import com.bitrice.sumapo.ui.presenter.PresenterTab
 
 // 発表者画面・編集画面で起きる操作。画面は状態を持たず，これを呼び出し元に渡すだけ
 sealed interface UiEvent {
@@ -17,4 +18,7 @@ sealed interface UiEvent {
 
     // ポインター召喚ボタンを押した（true）・離した（false）
     data class PointerPress(val pressed: Boolean) : UiEvent
+
+    // 下部タブ
+    data class TabClick(val tab: PresenterTab) : UiEvent
 }

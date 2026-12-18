@@ -1,15 +1,10 @@
 package com.bitrice.sumapo.ui.presenter
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +16,6 @@ import com.bitrice.sumapo.memo.MemoPage
 import com.bitrice.sumapo.slide.SlideApp
 import com.bitrice.sumapo.ui.UiEvent
 import com.bitrice.sumapo.ui.theme.SumapoColors
-import com.bitrice.sumapo.ui.theme.glass
 
 // 発表者画面に表示する内容
 data class PresenterUiState(
@@ -35,6 +29,11 @@ data class PresenterUiState(
 
     // ポインターを表示中
     val pointerActive: Boolean = false,
+
+    // 下部タブ。null ならどれも選んでいない（メモ表示）
+    val selectedTab: PresenterTab? = null,
+    // 選択中のソフトでは使えないタブ
+    val disabledTabs: Set<PresenterTab> = emptySet(),
 )
 
 // 発表者モードの画面
@@ -87,22 +86,15 @@ fun PresenterScreen(
         )
 
         // 下部タブ
-        Row(
+        BottomTabBar(
+            selected = state.selectedTab,
+            disabled = state.disabledTabs,
+            onSelect = { onEvent(UiEvent.TabClick(it)) },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, bottom = 14.dp)
-                .height(64.dp)
-                .glass(RoundedCornerShape(32.dp))
-                .padding(6.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            listOf("カーソル", "画面", "タイマー", "演出").forEach { label ->
-                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                    Text(label, color = SumapoColors.TextPrimary, fontSize = 10.sp)
-                }
-            }
-        }
+                .padding(start = 12.dp, end = 12.dp, bottom = 14.dp),
+        )
 
         // 上部バーとメニュー（一番上に重ねる）
         TopBarLayer(
