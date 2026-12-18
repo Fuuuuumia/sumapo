@@ -7,6 +7,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
+import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 
 import android.bluetooth.BluetoothDevice
 
@@ -21,13 +24,15 @@ fun HostListScreen (
     hosts: List<BluetoothDevice>,
     state: HidConnectionState,
     onSelect: (BluetoothDevice) -> Unit,
+    onPairRequest: () -> Unit,
     modifier: Modifier = Modifier
     ){
-    if (hosts.isEmpty()) {
-        Text("ペアリング済みのデバイスがありません", modifier = modifier)
-        return
-    }
     LazyColumn(modifier = modifier) {
+        // ペアリング済みのPCがない場合
+        if (hosts.isEmpty()) {
+            item { Text("ペアリング済みのPCがありません", modifier = Modifier.padding(16.dp)) }
+        }
+        //候補PCを列挙
         items(hosts, key = {it.address}) { device ->
             //ホストの接続状況に応じた表示
             val status = when {
@@ -46,6 +51,12 @@ fun HostListScreen (
                     onSelect(device)
                 }
             )
+        }
+        //ペアリング用ボタンの表示
+        item{
+            Button( onClick = onPairRequest ){
+                Text("＋ PCとベアリング")
+            }
         }
     }
 }

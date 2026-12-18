@@ -7,10 +7,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" /> <!-- 外部機器に接続するForeground Serviceを使用(API 34~)-->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" /> <!-- 通知機能の使用 API33~でランタイム権限が必要 -->
 
-    <!-- 上2個は~APi30でマスク．API31~ ではランタイム権限 BLUETOOTH_CONNECTが必要 -->
+    <!-- 上2個は~APi30でマスク．下2個はAPI31~ ではランタイム権限が必要 -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
 
     <application
         android:allowBackup="true"

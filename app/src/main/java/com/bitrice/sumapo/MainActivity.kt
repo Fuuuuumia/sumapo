@@ -51,7 +51,7 @@ import com.bitrice.sumapo.ui.HostListScreen
 
 class MainActivity : ComponentActivity() {
 
-    //-----ランタイム権限の検証-----
+//-----ランタイム権限の検証-----
 
     //端末のAPIレベルに応じて必要な権限の許可状態を確認
     private fun ensurePermissions() {
@@ -96,7 +96,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    //-----BluetoothAdapter(端末Bluetooth機能)の状態管理-----
+//-----BluetoothAdapter(端末Bluetooth機能)の状態管理-----
 
     //BluetoothAdapterへの参照を取得
     private val bluetoothAdapter: BluetoothAdapter? by lazy {
@@ -139,6 +139,68 @@ class MainActivity : ComponentActivity() {
             ).show()
         }
     }
+
+    //ペアリングを要求されたら権限を確認する
+    private fun requestPairing() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_ADVERTISE)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            //検出可能にする権限を得る
+            requestAdvertisePermission.launch(Manifest.permission.BLUETOOTH_ADVERTISE)
+        } else {
+            //検出可能にする
+            launchDiscoverable()
+        }
+    }
+
+    // スマホをホストから検出可能にする権限を得るダイアログ
+    private val requestAdvertisePermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        granted ->
+        if (granted){
+            //検出可能にする
+            launchDiscoverable()
+        }
+        else Toast.makeText(
+            this,
+            "ペアリングには『付近のデバイス』の許可が必要です",
+            Toast.LENGTH_LONG
+        ).show()
+    }
+
+    // スマホをホストから検出可能にする
+    private fun launchDiscoverable() {
+        val intent = Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE).apply {
+            putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 120)
+        }
+        requestDiscoverableDialogue.launch(intent)
+    }
+
+    //スマホをホストから検出可能にするダイアログ
+    private val requestDiscoverableDialogue = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ){
+        result ->
+        if(result.resultCode == RESULT_CANCELED){
+            Toast.makeText(
+                this,
+                "スマートフォンの設定画面からも検出可能にすることができます",
+                Toast.LENGTH_LONG
+            ).show()
+        } else {
+            val name = bluetoothAdapter?.name ?: "このスマホ"
+            Toast.makeText(
+                this,
+                "PCの Bluetooth設定>デバイスの追加 から $name を選んでください(120秒間)",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+
+//-----HidService管理-----
 
     //HidServiceを起動
     private fun startHidService() {
@@ -199,6 +261,9 @@ class MainActivity : ComponentActivity() {
                             state = state,
                             onSelect = {
                                 service.connectTo(it)
+                            },
+                            onPairRequest = {
+                                requestPairing()
                             },
                             modifier = Modifier.padding(innerPadding),
                         )
