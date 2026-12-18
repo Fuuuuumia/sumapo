@@ -1,0 +1,62 @@
+package com.bitrice.sumapo.ui.presenter
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.bitrice.sumapo.ui.theme.SumapoColors
+import com.bitrice.sumapo.ui.theme.glass
+
+// 発表者モードの画面
+//
+// 位置は HTML モック（390×844）の値をそのまま dp にしている
+@Composable
+fun PresenterScreen(modifier: Modifier = Modifier) {
+    ScreenScaffold(modifier) {
+        // メモ
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 22.dp, end = 96.dp, top = 128.dp, bottom = 156.dp),
+        )
+
+        // 下部タブ
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 12.dp, bottom = 14.dp)
+                .height(64.dp)
+                .glass(RoundedCornerShape(32.dp))
+                .padding(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            listOf("カーソル", "画面", "タイマー", "演出").forEach { label ->
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    Text(label, color = SumapoColors.TextPrimary, fontSize = 10.sp)
+                }
+            }
+        }
+
+        // 上部バー
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 12.dp, top = 14.dp)
+                .height(44.dp)
+                .glass(CircleShape),
+        )
+    }
+}

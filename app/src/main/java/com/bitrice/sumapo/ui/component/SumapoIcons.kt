@@ -1,0 +1,85 @@
+package com.bitrice.sumapo.ui.component
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.unit.dp
+
+// HTML モックの SVG（viewBox 0 0 24 24）を ImageVector にしたもの。
+// 色は Icon の tint で付けるので，ここでは黒で描いておく。
+object SumapoIcons {
+
+    // 下部タブ
+    val Cursor = filled("M5.5 2.8l13.6 7.4c.6.3.5 1.2-.2 1.4l-5.4 1.5-3 4.9c-.4.6-1.3.5-1.5-.2L4.3 3.9c-.2-.8.5-1.4 1.2-1.1z")
+    val Screen = filled(roundRect(2f, 3.5f, 20f, 13.5f, 2.5f) + roundRect(7f, 19f, 10f, 2.2f, 1.1f))
+
+    // 針の部分は塗りを抜いて，背景色が透けるようにする
+    val Timer = filled(
+        roundRect(9f, 1.5f, 6f, 2.6f, 1.3f) +
+            circle(12f, 13.5f, 8.5f) +
+            roundRect(10.9f, 7.9f, 2.2f, 7.2f, 1.1f),
+        fillType = PathFillType.EvenOdd,
+    )
+    val Sparkle = filled(
+        "M10.5 3l1.9 5.6 5.6 1.9-5.6 1.9-1.9 5.6-1.9-5.6L3 10.5l5.6-1.9z" +
+            "M18.5 14.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z",
+    )
+
+    // 上部バー
+    val Laptop = filled(roundRect(4f, 4.5f, 16f, 11f, 2f) + roundRect(1.5f, 17.5f, 21f, 2.2f, 1.1f))
+    val More = filled(circle(5f, 12f, 2f) + circle(12f, 12f, 2f) + circle(19f, 12f, 2f))
+    val ChevronDown = stroked("M6 9l6 6 6-6", width = 2.8f)
+    val Check = stroked("M5 12l5 5 9-10", width = 2.8f)
+    val Pencil = stroked("M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4", width = 2.2f)
+
+    // ストップウォッチ
+    val Play = filled("M7 4.5v15l12-7.5z")
+    val Pause = filled(roundRect(6f, 5f, 4f, 14f, 1f) + roundRect(14f, 5f, 4f, 14f, 1f))
+    val Stop = filled(roundRect(5f, 5f, 14f, 14f, 2.5f))
+
+    // ページ送り
+    val ChevronLeft = stroked("M15 6l-6 6 6 6", width = 2.6f)
+    val ChevronRight = stroked("M9 6l6 6-6 6", width = 2.6f)
+}
+
+private fun icon(block: ImageVector.Builder.() -> Unit): ImageVector =
+    ImageVector.Builder(
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply(block).build()
+
+private fun filled(pathData: String, fillType: PathFillType = PathFillType.NonZero) = icon {
+    addPath(
+        pathData = addPathNodes(pathData),
+        pathFillType = fillType,
+        fill = SolidColor(Color.Black),
+    )
+}
+
+private fun stroked(pathData: String, width: Float) = icon {
+    addPath(
+        pathData = addPathNodes(pathData),
+        stroke = SolidColor(Color.Black),
+        strokeLineWidth = width,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+    )
+}
+
+// SVG の <rect rx> をパス文字列にする
+private fun roundRect(x: Float, y: Float, w: Float, h: Float, r: Float): String {
+    val iw = w - 2 * r
+    val ih = h - 2 * r
+    return "M${x + r},${y}h${iw}a$r,$r 0 0 1 $r,${r}v${ih}a$r,$r 0 0 1 ${-r},${r}" +
+        "h${-iw}a$r,$r 0 0 1 ${-r},${-r}v${-ih}a$r,$r 0 0 1 $r,${-r}z"
+}
+
+// SVG の <circle> をパス文字列にする
+private fun circle(cx: Float, cy: Float, r: Float): String =
+    "M${cx - r},${cy}a$r,$r 0 1 0 ${2 * r},0a$r,$r 0 1 0 ${-2 * r},0z"
