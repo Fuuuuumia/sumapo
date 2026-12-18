@@ -5,10 +5,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -20,6 +22,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.bitrice.sumapo.slide.SlideApp
+import com.bitrice.sumapo.ui.component.AppBadge
 import com.bitrice.sumapo.ui.component.SumapoIcons
 import com.bitrice.sumapo.ui.theme.SumapoColors
 import com.bitrice.sumapo.ui.theme.glass
@@ -28,7 +32,9 @@ import com.bitrice.sumapo.ui.theme.glass
 @Composable
 fun TopBar(
     connection: ConnectionInfo,
+    app: SlideApp,
     onHostClick: () -> Unit,
+    onAppClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -49,6 +55,14 @@ fun TopBar(
                 onClick = onHostClick,
                 modifier = Modifier.weight(1f),
             )
+            // 区切り線
+            Spacer(
+                Modifier
+                    .width(1.dp)
+                    .height(22.dp)
+                    .background(SumapoColors.White18),
+            )
+            AppSelector(app = app, onClick = onAppClick)
         }
     }
 }
@@ -92,5 +106,28 @@ private fun HostLabel(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+// 使用中のスライドソフト。押すとソフトを選ぶメニューが開く
+@Composable
+private fun AppSelector(app: SlideApp, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxHeight()
+            .clickable(onClick = onClick)
+            .padding(start = 8.dp, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        AppBadge(app)
+        Text(
+            text = app.label,
+            color = SumapoColors.TextPrimary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+        )
+        Icon(SumapoIcons.ChevronDown, contentDescription = "ソフトを選ぶ", tint = SumapoColors.TextPrimary, modifier = Modifier.size(12.dp))
     }
 }

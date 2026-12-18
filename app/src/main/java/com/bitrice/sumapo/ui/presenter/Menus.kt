@@ -1,0 +1,91 @@
+package com.bitrice.sumapo.ui.presenter
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.bitrice.sumapo.slide.SlideApp
+import com.bitrice.sumapo.ui.component.AppBadge
+import com.bitrice.sumapo.ui.component.SumapoIcons
+import com.bitrice.sumapo.ui.theme.SumapoColors
+import com.bitrice.sumapo.ui.theme.menuSurface
+
+// 上部バーから開くメニューの種類
+enum class TopBarMenu { APP_SELECT }
+
+// スライドソフトの選択メニュー
+@Composable
+fun AppSelectMenu(
+    selected: SlideApp,
+    onSelect: (SlideApp) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .width(220.dp)
+            .menuSurface()
+            .padding(6.dp),
+    ) {
+        Text(
+            text = "スライドソフト（プロファイル）",
+            color = SumapoColors.TextSecondary,
+            fontSize = 11.sp,
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 4.dp),
+        )
+        menuOrder.forEach { app ->
+            val isSelected = app == selected
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (isSelected) SumapoColors.White12 else Color.Transparent)
+                    .clickable { onSelect(app) }
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                AppBadge(app)
+                Text(app.menuLabel, color = SumapoColors.TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                if (isSelected) {
+                    Icon(SumapoIcons.Check, contentDescription = "選択中", tint = SumapoColors.Accent, modifier = Modifier.size(16.dp))
+                }
+            }
+        }
+    }
+}
+
+// モックの並び順
+private val menuOrder = listOf(SlideApp.CANVA, SlideApp.POWERPOINT, SlideApp.GOOGLE_SLIDES)
+
+private val SlideApp.menuLabel: String
+    get() = if (this == SlideApp.GOOGLE_SLIDES) "Googleスライド" else label
+
+// メニューの外側をタップしたら閉じるための透明な面
+@Composable
+fun DismissLayer(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.clickable(
+            interactionSource = null,
+            indication = null,
+            onClick = onDismiss,
+        ),
+    )
+}

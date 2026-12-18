@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.bitrice.sumapo.slide.SlideApp
 import com.bitrice.sumapo.ui.UiEvent
 import com.bitrice.sumapo.ui.theme.SumapoColors
 import com.bitrice.sumapo.ui.theme.glass
@@ -22,6 +23,8 @@ import com.bitrice.sumapo.ui.theme.glass
 // 発表者画面に表示する内容
 data class PresenterUiState(
     val connection: ConnectionInfo = ConnectionInfo(),
+    val app: SlideApp = SlideApp.CANVA,
+    val openMenu: TopBarMenu? = null,
 )
 
 // 発表者モードの画面
@@ -59,13 +62,12 @@ fun PresenterScreen(
             }
         }
 
-        // 上部バー
-        TopBar(
+        // 上部バーとメニュー（一番上に重ねる）
+        TopBarLayer(
             connection = state.connection,
-            onHostClick = { onEvent(UiEvent.HostClick) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 14.dp),
+            app = state.app,
+            openMenu = state.openMenu,
+            onEvent = onEvent,
         )
     }
 }
