@@ -58,6 +58,11 @@ private fun PreviewDisconnected() = Presenter(PresenterUiState())
 private fun PreviewConnecting() =
     Presenter(PresenterUiState(connection = ConnectionInfo(ConnectionStatus.CONNECTING, "MY-LAPTOP")))
 
+@Preview(name = "07 ポインター召喚中", widthDp = 390, heightDp = 844)
+@Composable
+private fun Preview07Pointer() =
+    Presenter(sampleState.copy(pointerActive = true), elapsedMillis = 204_570, running = true)
+
 @Preview(name = "08 メニュー", widthDp = 390, heightDp = 844)
 @Composable
 private fun Preview08Menu() = Presenter(sampleState.copy(openMenu = TopBarMenu.MORE))

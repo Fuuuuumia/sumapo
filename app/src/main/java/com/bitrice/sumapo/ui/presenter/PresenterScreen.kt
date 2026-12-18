@@ -32,6 +32,9 @@ data class PresenterUiState(
     // 発表者メモ
     val memoPages: List<MemoPage> = emptyList(),
     val memoPageIndex: Int = 0,
+
+    // ポインターを表示中
+    val pointerActive: Boolean = false,
 )
 
 // 発表者モードの画面
@@ -52,6 +55,16 @@ fun PresenterScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(start = 22.dp, end = 96.dp, top = 128.dp, bottom = 156.dp),
+        )
+
+        // ポインター召喚
+        PointerButton(
+            active = state.pointerActive,
+            onPressChange = { onEvent(UiEvent.PointerPress(it)) },
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .fillMaxHeight()
+                .padding(end = 14.dp, top = 128.dp, bottom = 150.dp),
         )
 
         // メモのページ切り替え（2ページ以上あるときだけ）

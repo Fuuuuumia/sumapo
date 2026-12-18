@@ -14,4 +14,7 @@ sealed interface UiEvent {
     // 発表者メモのページ切り替え（PC には何も送らない）
     data object PrevMemoPage : UiEvent
     data object NextMemoPage : UiEvent
+
+    // ポインター召喚ボタンを押した（true）・離した（false）
+    data class PointerPress(val pressed: Boolean) : UiEvent
 }
