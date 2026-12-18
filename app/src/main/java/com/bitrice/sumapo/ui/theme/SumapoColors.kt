@@ -20,6 +20,9 @@ object SumapoColors {
     val Red = Color(0xFFFF453A)
     val RedBorder = Color(0x99FFA096)
 
+    // 接続処理中
+    val Orange = Color(0xFFFF9F0A)
+
     // 未接続
     val Gray = Color(0xFF8E8E93)
 

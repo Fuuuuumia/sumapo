@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,14 +15,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.bitrice.sumapo.ui.UiEvent
 import com.bitrice.sumapo.ui.theme.SumapoColors
 import com.bitrice.sumapo.ui.theme.glass
+
+// 発表者画面に表示する内容
+data class PresenterUiState(
+    val connection: ConnectionInfo = ConnectionInfo(),
+)
 
 // 発表者モードの画面
 //
 // 位置は HTML モック（390×844）の値をそのまま dp にしている
 @Composable
-fun PresenterScreen(modifier: Modifier = Modifier) {
+fun PresenterScreen(
+    state: PresenterUiState,
+    onEvent: (UiEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     ScreenScaffold(modifier) {
         // メモ
         Box(
@@ -51,12 +60,12 @@ fun PresenterScreen(modifier: Modifier = Modifier) {
         }
 
         // 上部バー
-        Box(
+        TopBar(
+            connection = state.connection,
+            onHostClick = { onEvent(UiEvent.HostClick) },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 14.dp)
-                .height(44.dp)
-                .glass(CircleShape),
+                .padding(start = 12.dp, end = 12.dp, top = 14.dp),
         )
     }
 }
