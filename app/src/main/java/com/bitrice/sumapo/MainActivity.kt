@@ -37,6 +37,7 @@ import android.content.ComponentName
 import android.content.Context
 
 import android.view.KeyEvent
+import android.view.WindowManager
 
 import android.widget.Toast
 
@@ -248,6 +249,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         enableEdgeToEdge()
         setContent {
             SumapoTheme {
