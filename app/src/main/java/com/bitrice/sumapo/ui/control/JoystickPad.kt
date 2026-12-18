@@ -3,7 +3,6 @@ package com.bitrice.sumapo.ui.control
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,7 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -39,7 +38,7 @@ fun JoystickPad(
 
     val currentOnMouseMove by rememberUpdatedState(onMouseMove)
 
-    val speed = 12f
+    val speed = 16f
 
     // スティックを倒している間、移動量を送信
     LaunchedEffect(direction.value != Offset.Zero) {
@@ -51,7 +50,7 @@ fun JoystickPad(
             currentOnMouseMove(dx, dy)
 
 
-            delay(16L)
+            delay(10L)
         }
     }
 
@@ -78,12 +77,12 @@ fun JoystickPad(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(
-                                Color(0xFF252830),
+                                MaterialTheme.colorScheme.primaryContainer,
                                 CircleShape
                             )
                             .border(
                                 3.dp,
-                                Color(0xFF505560),
+                                MaterialTheme.colorScheme.outlineVariant,
                                 CircleShape
                             )
                     )
@@ -96,9 +95,9 @@ fun JoystickPad(
                             .shadow(8.dp, CircleShape)
                             .background(
                                 if (pressed.value)
-                                    Color(0xFF64B5F6)
+                                    MaterialTheme.colorScheme.onPrimaryContainer
                                 else
-                                    Color(0xFF1976D2),
+                                    MaterialTheme.colorScheme.primary,
                                 CircleShape
                             )
                     )
