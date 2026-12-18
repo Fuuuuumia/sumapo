@@ -13,4 +13,13 @@ object HidReports {
 
     //キー解放時のレポートを生成
     fun keyRelease(): ByteArray = byteArrayOf(0)
+
+    // マウスの移動レポートを生成
+    fun mouseMove(dx: Int, dy: Int): ByteArray {
+        return byteArrayOf(
+            0, // ボタンは押していない
+            dx.coerceIn(-127, 127).toByte(),
+            dy.coerceIn(-127, 127).toByte()
+        )
+    }
 }
