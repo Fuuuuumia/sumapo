@@ -3,24 +3,26 @@ package com.bitrice.sumapo
 import android.os.Bundle
 import android.os.Build
 import android.os.IBinder
+
 import android.Manifest
 
 import androidx.core.content.ContextCompat
-
-import android.view.KeyEvent
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 import android.content.pm.PackageManager
 import android.content.Intent
@@ -28,24 +30,21 @@ import android.content.ServiceConnection
 import android.content.ComponentName
 import android.content.Context
 
-import android.widget.Toast
+import android.view.KeyEvent
 
-import com.bitrice.sumapo.input.VolumeKeyHandler
+import android.widget.Toast
 
 /* ジャイロセンサ値取得用 */
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.util.Log
 
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-
+import com.bitrice.sumapo.input.VolumeKeyHandler
 import com.bitrice.sumapo.ui.theme.SumapoTheme
 import com.bitrice.sumapo.service.HidService
 import com.bitrice.sumapo.hid.HidReports
 import com.bitrice.sumapo.input.GyroListener
-import com.bitrice.sumapo.service.HidConnectionState
+import com.bitrice.sumapo.ui.HostListScreen
 
 class MainActivity : ComponentActivity() {
 
@@ -133,10 +132,23 @@ class MainActivity : ComponentActivity() {
             SumapoTheme {
                 Scaffold(
                     modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                    val service = hidService
+                    if (service == null){
+                        Text("起動中⋯",modifier = Modifier.padding(innerPadding))
+                    }  else {
+                        val state by service.connectionState.collectAsState()
+                        val hosts = remember(state) {
+                            service.hostCandidates()
+                        }
+                        HostListScreen(
+                            hosts = hosts,
+                            state = state,
+                            onSelect = {
+                                service.connectTo(it)
+                            },
+                            modifier = Modifier.padding(innerPadding),
+                        )
+                    }
                 }
             }
 
@@ -188,21 +200,5 @@ class MainActivity : ComponentActivity() {
             )
         }
         super.onDestroy()
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    SumapoTheme {
-        Greeting("Android")
     }
 }
