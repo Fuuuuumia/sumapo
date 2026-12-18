@@ -16,6 +16,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Button
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,7 +61,7 @@ import com.bitrice.sumapo.hid.Keycode
 import com.bitrice.sumapo.input.GyroListener
 import com.bitrice.sumapo.ui.HostListScreen
 
-import com.bitrice.sumapo.ui.control.JoystickPad
+import com.bitrice.sumapo.ui.control.Trackpad
 
 class MainActivity : ComponentActivity() {
 
@@ -253,16 +261,22 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             SumapoTheme {
+                var padOpen by rememberSaveable { mutableStateOf(false) }
                 Scaffold(
+                    modifier = Modifier.fillMaxSize(),
                     bottomBar = {
-                        hidService?.let { service ->
-                            JoystickPad(
-                                modifier = Modifier.navigationBarsPadding(),
-                                onMouseMove = service::sendMouseMove
-                            )
+                        Button(
+                            onClick = { padOpen = !padOpen },
+                            enabled = hidService != null || padOpen,
+                            modifier = Modifier
+                                .navigationBarsPadding()
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                        ) {
+                            Text(if (padOpen) "トラックパッドを閉じる" else "トラックパッドを開く")
                         }
-                    },
-                    modifier = Modifier.fillMaxSize()) { innerPadding ->
+                    }
+                ) { innerPadding ->
                     val service = hidService
                     if (service == null){
                         Text("起動中⋯",modifier = Modifier.padding(innerPadding))
@@ -272,29 +286,43 @@ class MainActivity : ComponentActivity() {
                             service.hostCandidates()
                         }
                         val autoAddress by service.autoConnectAddress.collectAsState()
-                        HostListScreen(
-                            hosts = hosts,
-                            state = state,
-                            autoConnectAddress = autoAddress,
-                            onToggleAutoConnect = {
-                                device->
-                                    service.setAutoConnect(
-                                        if(device.address == autoAddress){
-                                            null
-                                        } else {
-                                            device
-                                        }
-                                    )
+                        Box(Modifier.fillMaxSize().padding(innerPadding)) {
+                            HostListScreen(
+                                hosts = hosts,
+                                state = state,
+                                autoConnectAddress = autoAddress,
+                                onToggleAutoConnect = {
+                                    device->
+                                        service.setAutoConnect(
+                                            if(device.address == autoAddress){
+                                                null
+                                            } else {
+                                                device
+                                            }
+                                        )
 
-                            },
-                            onSelect = {
-                                service.connectTo(it)
-                            },
-                            onPairRequest = {
-                                requestPairing()
-                            },
-                            modifier = Modifier.padding(innerPadding),
-                        )
+                                },
+                                onSelect = {
+                                    service.connectTo(it)
+                                },
+                                onPairRequest = {
+                                    requestPairing()
+                                },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            AnimatedVisibility(
+                                visible = padOpen,
+                                enter = slideInVertically { it },
+                                exit = slideOutVertically { it }
+                            ) {
+                                Trackpad(
+                                    modifier = Modifier.fillMaxSize().padding(top = 12.dp),
+                                    onClick = service::sendLeftClick,
+                                    onMouseMove = service::sendMouseMove,
+                                    onWheel = service::sendWheel
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -352,8 +380,8 @@ class MainActivity : ComponentActivity() {
 
 @Preview(showBackground = true)
 @Composable
-fun JoystickPadPreview() {
+fun TrackpadPreview() {
     SumapoTheme {
-        JoystickPad()
+        Trackpad(modifier = Modifier.fillMaxSize())
     }
 }
