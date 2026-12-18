@@ -35,6 +35,7 @@ fun PresenterScreen(
     state: PresenterUiState,
     onEvent: (UiEvent) -> Unit,
     modifier: Modifier = Modifier,
+    stopwatch: StopwatchState = rememberStopwatchState(),
 ) {
     ScreenScaffold(modifier) {
         // メモ
@@ -42,6 +43,12 @@ fun PresenterScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(start = 22.dp, end = 96.dp, top = 128.dp, bottom = 156.dp),
+        )
+
+        // ストップウォッチ
+        StopwatchPill(
+            state = stopwatch,
+            modifier = Modifier.padding(start = 12.dp, top = 68.dp),
         )
 
         // 下部タブ
