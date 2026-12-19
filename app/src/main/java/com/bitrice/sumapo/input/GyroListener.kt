@@ -1,12 +1,16 @@
 package com.bitrice.sumapo.input
 
+import com.bitrice.sumapo.pointer.DisplacementConverter
+import com.bitrice.sumapo.calc.ThreeDimVector
+import com.bitrice.sumapo.calc.Quaternion
+
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
-import android.hardware.SensorManager
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
+import android.util.Log
 
 class GyroListener : SensorEventListener {
 
@@ -27,6 +31,9 @@ class GyroListener : SensorEventListener {
 
     // 閾値
     private val EPSILON: Float = 1e-6f
+
+    private val displacementConverter = DisplacementConverter()
+    private var currentPosition = Quaternion.IDENTITY
 
     /* ジャイロスコープの値を読み取り，整形する関数 */
     override fun onSensorChanged(event: SensorEvent) {
@@ -63,15 +70,31 @@ class GyroListener : SensorEventListener {
             deltaRotationVector[2] = sinThetaOverTwo * axisZ
             deltaRotationVector[3] = cosThetaOverTwo
 
-            /* 値の取得状況を確認 */
-            println("角速度：$omegaMagnitude [rad/s]")
-
         } else {
             return
         }
 
-        val deltaRotationMatrix = FloatArray(9) { 0f }
-        SensorManager.getRotationMatrixFromVector(deltaRotationMatrix, deltaRotationVector);
+        // 微小回転クォータニオン
+        val deltaQuaternion = Quaternion(
+            deltaRotationVector[0].toDouble(),
+            deltaRotationVector[1].toDouble(),
+            deltaRotationVector[2].toDouble(),
+            deltaRotationVector[3].toDouble()
+        )
 
+        // 前回の姿勢を保持
+        val previousPosition = currentPosition
+        // 微小回転を合成して姿勢を更新
+        currentPosition = (previousPosition * deltaQuaternion).normalized()
+        // 正規化前の角速度ベクトル
+        val angularVelocity = ThreeDimVector.fromArray(event.values)
+        // ポインタ移動量の算出
+        val displacement = displacementConverter.mapRotation(
+            previousPosition,
+            currentPosition,
+            angularVelocity
+        )
+        // Logcatへの出力
+        Log.d("POINTER", "(x, y) = (${displacement.dx}, ${displacement.dy})")
     }
 }
