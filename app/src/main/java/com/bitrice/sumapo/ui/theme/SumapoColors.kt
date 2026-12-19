@@ -10,8 +10,11 @@ object SumapoColors {
     // パネル（画面／タイマー／演出）の背景
     val Panel = Color(0xFF26282F)
 
-    // 強調色（選択中のタブ・項目，ページ番号）
-    val Accent = Color(0xFF0A84FF)
+    // 強調色（選択中のタブ・項目，ページ番号）。「カラー」で選んだ色
+    val Accent: Color get() = currentKeyColor.color
+
+    // キーカラーの上に置く文字・アイコンの色（どのキーカラーも明るいので黒にする）
+    val OnAccent = Color(0xFF14161B)
 
     // 接続中の表示，編集モードの枠
     val Green = Color(0xFF30D158)

@@ -94,13 +94,12 @@ fun StopwatchPill(state: StopwatchState, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        val toggleColor = if (stopwatch.isRunning) SumapoColors.Orange else SumapoColors.Green
         RoundIconButton(
             icon = if (stopwatch.isRunning) SumapoIcons.Pause else SumapoIcons.Play,
             contentDescription = if (stopwatch.isRunning) "一時停止" else "スタート",
             iconSize = 18.dp,
-            background = toggleColor.copy(alpha = 0.22f),
-            tint = toggleColor,
+            background = if (stopwatch.isRunning) SumapoColors.White10 else SumapoColors.Accent.copy(alpha = 0.22f),
+            tint = if (stopwatch.isRunning) Color.White else SumapoColors.Accent,
             onClick = {
                 now = state.now()
                 state.toggle()

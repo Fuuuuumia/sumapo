@@ -99,8 +99,8 @@ fun EditModeScreen(
                 }) {
                     Icon(
                         SumapoIcons.Check, "編集を完了",
-                        Modifier.size(40.dp).background(SumapoColors.Green, CircleShape).padding(8.dp),
-                        tint = Color.White,
+                        Modifier.size(40.dp).background(SumapoColors.Accent, CircleShape).padding(8.dp),
+                        tint = SumapoColors.OnAccent,
                     )
                 }
             }

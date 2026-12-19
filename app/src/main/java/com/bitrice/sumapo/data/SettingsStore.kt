@@ -29,6 +29,7 @@ internal data class PresenterSettings(
     val sensitivity: Float = 1f,
     val natural: Boolean = true,
     val haptics: Boolean = true,
+    val keyColor: String? = null,
 )
 
 internal class SettingsStore(private val store: DataStore<Preferences>) {
@@ -40,6 +41,7 @@ internal class SettingsStore(private val store: DataStore<Preferences>) {
     private val sensitivity = floatPreferencesKey("sensitivity")
     private val natural = booleanPreferencesKey("natural")
     private val haptics = booleanPreferencesKey("haptics")
+    private val keyColor = stringPreferencesKey("keyColor")
 
     suspend fun read(): PresenterSettings {
         val data = store.data.first()
@@ -51,6 +53,7 @@ internal class SettingsStore(private val store: DataStore<Preferences>) {
             sensitivity = data[sensitivity] ?: 1f,
             natural = data[natural] ?: true,
             haptics = data[haptics] ?: true,
+            keyColor = data[keyColor],
         )
     }
 
@@ -63,6 +66,7 @@ internal class SettingsStore(private val store: DataStore<Preferences>) {
             data[sensitivity] = settings.sensitivity
             data[natural] = settings.natural
             data[haptics] = settings.haptics
+            settings.keyColor?.let { data[keyColor] = it }
         }
     }
 }

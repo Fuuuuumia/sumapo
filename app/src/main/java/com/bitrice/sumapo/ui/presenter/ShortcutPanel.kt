@@ -127,7 +127,7 @@ private fun PanelRow(item: PanelItem, focused: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(item.label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(item.label, color = if (focused) SumapoColors.OnAccent else Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         KeyHint(item.keyHint, onAccent = focused)
     }
 }
@@ -137,12 +137,12 @@ private fun PanelRow(item: PanelItem, focused: Boolean, onClick: () -> Unit) {
 private fun KeyHint(text: String, onAccent: Boolean) {
     Text(
         text = text,
-        color = Color.White,
+        color = if (onAccent) SumapoColors.OnAccent else Color.White,
         fontSize = 11.sp,
         fontWeight = FontWeight.SemiBold,
         textAlign = TextAlign.Center,
         modifier = Modifier
-            .background(if (onAccent) SumapoColors.White25 else SumapoColors.White12, RoundedCornerShape(6.dp))
+            .background(if (onAccent) Color.Black.copy(alpha = 0.14f) else SumapoColors.White12, RoundedCornerShape(6.dp))
             .defaultMinSize(minWidth = 22.dp)
             .padding(horizontal = 7.dp, vertical = 3.dp),
     )
