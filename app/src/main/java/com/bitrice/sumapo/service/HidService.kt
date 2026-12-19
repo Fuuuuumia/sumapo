@@ -35,7 +35,6 @@ import android.bluetooth.BluetoothProfile
 import android.content.Intent
 import android.content.pm.ServiceInfo
 
-import android.widget.Toast
 
 import com.bitrice.sumapo.hid.HidReportDescriptor
 import com.bitrice.sumapo.hid.HidReports
@@ -118,11 +117,6 @@ class HidService : Service() {
         override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
             if (profile == BluetoothProfile.HID_DEVICE) {
                 bluetoothHidDevice = proxy as BluetoothHidDevice
-                Toast.makeText(
-                    this@HidService,
-                    "HID proxy 取得",
-                    Toast.LENGTH_SHORT
-                ).show()
                 bluetoothHidDevice?.registerApp(
                     sdpSetting,
                     null,
@@ -152,12 +146,6 @@ class HidService : Service() {
             //アプリのHID Deviceへの登録状態をHidConnectionStateへ反映
             _connectionState.value =
                 if (registered) HidConnectionState.Ready else HidConnectionState.NotRegistered
-
-            Toast.makeText(
-                this@HidService,
-                "HID登録: $registered",
-                Toast.LENGTH_SHORT
-            ).show()
 
             if (!registered) return
 
