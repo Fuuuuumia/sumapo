@@ -25,6 +25,11 @@ sealed interface UiEvent {
     // 下部タブとパネル
     data class TabClick(val tab: PresenterTab) : UiEvent
 
+    // 下部タブからのスライド
+    data class Slide(val tab: PresenterTab, val item: Int?) : UiEvent
+    data object SlideEnd : UiEvent
+    data object SlideCancel : UiEvent
+
     // パネル（画面／タイマー／演出）
     data class PanelItemClick(val index: Int) : UiEvent
     data object DismissPanel : UiEvent

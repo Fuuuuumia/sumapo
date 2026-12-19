@@ -52,6 +52,7 @@ class SumapoAppState(openHostMenu: Boolean) {
 
     private var cursorMode by mutableStateOf(false)
     private var panelTab by mutableStateOf<PresenterTab?>(null)
+    private var focusedItem by mutableStateOf<Int?>(null)
     private var pointerActive by mutableStateOf(false)
 
     private var activeActions by mutableStateOf(emptySet<SlideAction>())
@@ -67,7 +68,7 @@ class SumapoAppState(openHostMenu: Boolean) {
         selectedTab = panelTab ?: PresenterTab.CURSOR.takeIf { cursorMode },
         cursorMode = cursorMode,
         disabledTabs = app.disabledTabs(),
-        panel = panelTab?.let { app.panelState(it, activeActions) },
+        panel = panelTab?.let { app.panelState(it, activeActions)?.copy(focusedIndex = focusedItem) },
     )
 
     // connected: PC に接続済みか。未接続のときにキーを送ろうとしたら onNotConnected を呼ぶ
@@ -122,12 +123,17 @@ class SumapoAppState(openHostMenu: Boolean) {
                     panelTab = event.tab.takeIf { it != panelTab }
                 }
             }
-            is UiEvent.PanelItemClick -> {
-                val action = panelTab?.let { app.panelActions(it).getOrNull(event.index) } ?: return
-                if (!connected) return onNotConnected()
-                runAction(action, sendKey)
-                panelTab = null
+            is UiEvent.Slide -> {
+                panelTab = event.tab
+                focusedItem = event.item
             }
+            UiEvent.SlideEnd -> {
+                val index = focusedItem ?: return
+                focusedItem = null
+                runPanelItem(index, connected, sendKey, onNotConnected)
+            }
+            UiEvent.SlideCancel -> focusedItem = null
+            is UiEvent.PanelItemClick -> runPanelItem(event.index, connected, sendKey, onNotConnected)
             UiEvent.DismissPanel -> panelTab = null
         }
     }
@@ -170,6 +176,18 @@ class SumapoAppState(openHostMenu: Boolean) {
         if (!pointerActive) return
         pointerActive = false
         app.shortcuts[SlideAction.LASER]?.off?.let(sendKey)
+    }
+
+    private fun runPanelItem(
+        index: Int,
+        connected: Boolean,
+        sendKey: (KeyStroke) -> Unit,
+        onNotConnected: () -> Unit,
+    ) {
+        val action = panelTab?.let { app.panelActions(it).getOrNull(index) } ?: return
+        if (!connected) return onNotConnected()
+        runAction(action, sendKey)
+        panelTab = null
     }
 
     private fun runAction(action: SlideAction, sendKey: (KeyStroke) -> Unit) {
