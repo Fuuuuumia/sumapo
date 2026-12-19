@@ -5,6 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.sin
 
 class AirMouseMapperTest {
@@ -121,6 +122,58 @@ class AirMouseMapperTest {
         assertTrue("合計 ${path.last()}", path.last() > 0.05)
         assertTrue("戻り ${peak - path.last()}", peak - path.last() < 0.01)
         assertEquals(0.0, steps.sumOf { it.dy }, 1e-9)
+    }
+
+    @Test
+    fun `すばやく動かしてゆっくり止めても引き戻されない`() {
+        // 0.1 秒で強く加速し，0.8 秒かけてゆっくり減速する（人の腕の動きに近い）
+        val accel = List((0.1 / dt).toInt()) { Triple(4.0, 0.0, 0.0) } +
+            List((0.8 / dt).toInt()) { Triple(-0.5, 0.0, 0.0) } +
+            List((0.5 / dt).toInt()) { Triple(0.0, 0.0, 0.0) }
+        val path = slide(accel).runningFold(0.0) { sum, a -> sum + a.dx }
+        val peak = path.max()
+        assertTrue("合計 ${path.last()}", path.last() > 0.0)
+        assertTrue("最大 $peak から ${peak - path.last()} 戻った", peak - path.last() < peak * 0.05)
+    }
+
+    @Test
+    fun `平行移動を強く効かせても引き戻されない`() {
+        val accel = List((0.1 / dt).toInt()) { Triple(4.0, 0.0, 0.0) } +
+            List((0.8 / dt).toInt()) { Triple(-0.5, 0.0, 0.0) } +
+            List((0.5 / dt).toInt()) { Triple(0.0, 0.0, 0.0) }
+        val mapper = AirMouseMapper(AirMouseMapper.Params(armLength = 0.15, accelDeadZone = 0.1, velocityTau = 1.2))
+        val r = rotX(45.0)
+        val path = accel.map { (x, y, z) -> mapper.update(r.toFloats(), floatArrayOf(0f, 0f, 0f), toDevice(r, x, y, z), dt) }
+            .runningFold(0.0) { sum, a -> sum + a.dx }
+        val peak = path.max()
+        assertTrue("最大 $peak から ${peak - path.last()} 戻った", peak - path.last() < peak * 0.05)
+    }
+
+    // 線形加速度センサーは重力の推定が遅れて追いつくので，止めたあとに逆向きの加速度が尾を引く
+    private fun slideWithTail(peak: Double): List<Triple<Double, Double, Double>> {
+        val tail = List((1.0 / dt).toInt()) { i -> Triple(-0.6 * exp(-i * dt / 0.4), 0.0, 0.0) }
+        return List((0.15 / dt).toInt()) { Triple(peak, 0.0, 0.0) } +
+            List((0.15 / dt).toInt()) { Triple(-peak, 0.0, 0.0) } +
+            tail +
+            List((0.5 / dt).toInt()) { Triple(0.0, 0.0, 0.0) }
+    }
+
+    @Test
+    fun `止めたあとに逆向きの加速度が尾を引いても引き戻されない`() {
+        listOf(
+            AirMouseMapper.Params(),
+            // 平行移動を強く効かせた調整
+            AirMouseMapper.Params(armLength = 0.15, accelDeadZone = 0.1, velocityTau = 1.2),
+        ).forEach { params ->
+            val mapper = AirMouseMapper(params)
+            val r = rotX(45.0)
+            val path = slideWithTail(2.0)
+                .map { (x, y, z) -> mapper.update(r.toFloats(), floatArrayOf(0f, 0f, 0f), toDevice(r, x, y, z), dt) }
+                .runningFold(0.0) { sum, a -> sum + a.dx }
+            val peak = path.max()
+            assertTrue("$params: 合計 ${path.last()}", path.last() > 0.0)
+            assertTrue("$params: 最大 $peak から ${peak - path.last()} 戻った", peak - path.last() < peak * 0.05)
+        }
     }
 
     @Test

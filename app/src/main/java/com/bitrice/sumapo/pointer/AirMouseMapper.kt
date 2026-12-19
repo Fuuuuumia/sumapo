@@ -28,8 +28,10 @@ data class PointerAngles(val dx: Double, val dy: Double) {
 //   速度は armLength で割って角度に換算し，回転の分に足す（10cm 動かす ≒ 0.1/armLength rad 振る）。
 //   加速度の積分はずれが溜まるので，
 //   - 小さい加速度は無視する（不感帯）
-//   - 速度は時間とともに 0 に戻す（止まっているときは速く戻す）
-//   - 動きの終わりの減速で逆向きに戻ってしまわないよう，向きが反転したら少しの間その向きを止める
+//   - はっきりした加速（startAccel 以上）があったときだけ動き始め，その向きにしか動かさない
+//   - 速度は時間とともに 0 に戻す（加速していないときは速く戻す）
+//   - 速度が 0 に戻ったら，加速度が静かになるまで次の動きを受け付けない
+//     （減速や，センサーが重力を推定し直すときに尾を引く逆向きの加速度で引き戻されないように）
 class AirMouseMapper(private val params: Params = Params()) {
 
     data class Params(
@@ -39,12 +41,14 @@ class AirMouseMapper(private val params: Params = Params()) {
         val useTranslation: Boolean = true,
         // これより小さい加速度は無視する（m/s²）
         val accelDeadZone: Double = 0.25,
+        // これより大きい加速度で動き始める（m/s²）。accelDeadZone より大きくする
+        val startAccel: Double = 0.6,
         // 動いているときに速度が 0 に戻る時定数（秒）
         val velocityTau: Double = 0.6,
         // 加速度がないときに速度が 0 に戻る時定数（秒）
         val stillVelocityTau: Double = 0.12,
-        // 速度の向きが反転したあと，逆向きを止めておく時間（秒）
-        val reverseHoldSec: Double = 0.25,
+        // 動きが終わったあと，加速度がこの時間ずっと静かになるまで次の動きを受け付けない（秒）
+        val settleSec: Double = 0.15,
     )
 
     // 正面の向き（水平面の単位ベクトル）
@@ -146,36 +150,50 @@ class AirMouseMapper(private val params: Params = Params()) {
     private fun mulZ(r: FloatArray, v: FloatArray) = (r[6] * v[0] + r[7] * v[1] + r[8] * v[2]).toDouble()
 
     // 1方向の加速度を積分して速度を求める（ずれが溜まらない工夫つき）
+    //
+    // 待機 →（はっきり加速）→ 移動中 →（速度が 0 に戻る）→ 落ち着き待ち →（加速度が静か）→ 待機
     private class AxisVelocity {
+        private enum class State { IDLE, MOVING, SETTLING }
+
+        private var state = State.IDLE
         private var velocity = 0.0
-        private var lockSign = 0.0
-        private var lockLeft = 0.0
+        // 移動中の向き（+1 / -1）
+        private var direction = 0.0
+        // 加速度が静かになってからの時間（秒）
+        private var quietSec = 0.0
 
         fun reset() {
+            state = State.IDLE
             velocity = 0.0
-            lockSign = 0.0
-            lockLeft = 0.0
+            direction = 0.0
+            quietSec = 0.0
         }
 
         fun update(accel: Double, dtSec: Double, p: Params): Double {
             // 不感帯：しきい値を引いた分だけ使う（しきい値の前後で段差が出ない）
             val over = abs(accel) - p.accelDeadZone
             val effective = if (over > 0) sign(accel) * over else 0.0
+            quietSec = if (effective == 0.0) quietSec + dtSec else 0.0
 
-            val previous = velocity
-            velocity += effective * dtSec
-            val tau = if (effective == 0.0) p.stillVelocityTau else p.velocityTau
-            velocity *= exp(-dtSec / tau)
-
-            if (lockLeft > 0) lockLeft -= dtSec
-            // 向きが反転した ＝ 動きの終わりの減速。ここで 0 にして，しばらく逆向きを止める
-            if (previous != 0.0 && velocity != 0.0 && sign(previous) != sign(velocity)) {
-                lockSign = sign(previous)
-                lockLeft = p.reverseHoldSec
-                velocity = 0.0
+            when (state) {
+                State.IDLE -> if (abs(accel) > p.startAccel) {
+                    state = State.MOVING
+                    direction = sign(accel)
+                    velocity = effective * dtSec
+                }
+                State.MOVING -> {
+                    velocity += effective * dtSec
+                    val tau = if (effective == 0.0) p.stillVelocityTau else p.velocityTau
+                    velocity *= exp(-dtSec / tau)
+                    // 動き始めと逆向きになった（減速が終わった）か，十分遅くなったら動きは終わり
+                    if (velocity * direction <= 1e-4) {
+                        velocity = 0.0
+                        state = State.SETTLING
+                    }
+                }
+                State.SETTLING -> if (quietSec >= p.settleSec) state = State.IDLE
             }
-            if (lockLeft > 0 && sign(velocity) == -lockSign) velocity = 0.0
-            return velocity
+            return if (state == State.MOVING) velocity else 0.0
         }
     }
 }
