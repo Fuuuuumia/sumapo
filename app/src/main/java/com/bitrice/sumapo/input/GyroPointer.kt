@@ -1,16 +1,24 @@
 package com.bitrice.sumapo.input
 
 import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Handler
 import android.os.HandlerThread
 import android.util.Log
+import com.bitrice.sumapo.pointer.AirMouseMapper
 import com.bitrice.sumapo.pointer.MouseDelta
 import com.bitrice.sumapo.pointer.PointerMotionFilter
 
-// ボタンを押している間だけ，スマホの向きの変化でカーソルを動かす
+// ボタンを押している間だけ，スマホの動きでカーソルを動かす
 //
-// ジャイロ（GyroListener）→ 向きの変化（ラジアン）→ PointerMotionFilter → 移動量（カウント）→ onMove
+// 使うセンサー
+// - ジャイロ：回転の速さ（端末から見た向き）
+// - ゲーム用回転ベクトル：端末の姿勢（重力を基準にする。方位磁針は使わないので磁気に乱されない）
+// - 線形加速度：重力を除いた加速度（平行移動を拾う）
+//
+// ジャイロ → AirMouseMapper（地面から見た回転＋平行移動に直す）→ PointerMotionFilter（手ぶれ除去・加速）→ onMove
 // マウスは相対移動なので，PC 側の今のカーソル位置から動き始める
 class GyroPointer(
     private val sensorManager: SensorManager,
@@ -20,40 +28,92 @@ class GyroPointer(
     private val thread = HandlerThread("GyroPointer").apply { start() }
     private val handler = Handler(thread.looper)
 
+    private val mapper = AirMouseMapper()
     private val filter = PointerMotionFilter()
-    private val listener = GyroListener { dxRad, dyRad, dtSec ->
-        // 離した直後に届いた残りのサンプルでは動かさない
-        if (!active) return@GyroListener
-        val delta = filter.update(dxRad.toDouble(), dyRad.toDouble(), dtSec.toDouble())
-        if (delta != MouseDelta.ZERO) {
-            Log.d("POINTER", "rad=($dxRad, $dyRad) dt=$dtSec -> (${delta.dx}, ${delta.dy})")
-            onMove(delta.dx, delta.dy)
-        }
-    }
+
+    // 以下はセンサーのスレッドだけで触る
+    private val rotation = FloatArray(9)
+    private var hasRotation = false
+    private val linearAccel = FloatArray(3)
+    private var hasLinearAccel = false
+    private var lastGyroNs = 0L
 
     @Volatile
     private var active = false
 
+    private val listener = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) {
+            // 離した直後に届いた残りのサンプルでは動かさない
+            if (!active) return
+            when (event.sensor.type) {
+                Sensor.TYPE_GAME_ROTATION_VECTOR -> {
+                    SensorManager.getRotationMatrixFromVector(rotation, event.values)
+                    hasRotation = true
+                }
+                Sensor.TYPE_LINEAR_ACCELERATION -> {
+                    event.values.copyInto(linearAccel, endIndex = 3)
+                    hasLinearAccel = true
+                }
+                Sensor.TYPE_GYROSCOPE -> onGyro(event)
+            }
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    }
+
+    private fun onGyro(event: SensorEvent) {
+        val previous = lastGyroNs
+        lastGyroNs = event.timestamp
+        // 姿勢がまだ分からないうちは動かさない（押してから最初の数ミリ秒）
+        if (previous == 0L || !hasRotation) return
+        val dtSec = (event.timestamp - previous) * 1e-9
+
+        val angles = mapper.update(rotation, event.values, if (hasLinearAccel) linearAccel else null, dtSec)
+        val delta = filter.update(angles.dx, angles.dy, dtSec)
+        if (delta != MouseDelta.ZERO) {
+            Log.d("POINTER", "rad=(${angles.dx}, ${angles.dy}) dt=$dtSec -> (${delta.dx}, ${delta.dy})")
+            onMove(delta.dx, delta.dy)
+        }
+    }
+
     // ボタンを押した（true）・離した（false）。メインスレッドから呼ぶ
     fun setActive(value: Boolean) {
         if (value == active) return
-        if (value) {
-            val gyro = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
-            if (gyro == null) {
-                Log.w("gyro", "ジャイロセンサの読み込み失敗")
-                return
-            }
-            // 押した瞬間の向きを基準にする（サンプルより先に処理されるよう，同じスレッドに積む）
-            handler.post {
-                listener.reset()
-                filter.reset()
-            }
-            active = true
-            sensorManager.registerListener(listener, gyro, SAMPLING_PERIOD_US, handler)
-        } else {
+        if (!value) {
             active = false
             sensorManager.unregisterListener(listener)
+            return
         }
+        val gyro = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
+        if (gyro == null) {
+            Log.w("gyro", "ジャイロセンサの読み込み失敗")
+            return
+        }
+        val orientation = sensorManager.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
+        val linear = sensorManager.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION)
+
+        // 押した瞬間から測り直す（サンプルより先に処理されるよう，同じスレッドに積む）
+        handler.post {
+            mapper.reset()
+            filter.reset()
+            lastGyroNs = 0L
+            hasLinearAccel = false
+            if (orientation == null) {
+                // 姿勢が分からない端末では補正をあきらめ，端末から見た回転をそのまま使う
+                Log.w("gyro", "姿勢センサがないため，持ち方の補正なしで動かします")
+                rotation.fill(0f)
+                rotation[0] = 1f
+                rotation[4] = 1f
+                rotation[8] = 1f
+                hasRotation = true
+            } else {
+                hasRotation = false
+            }
+        }
+        active = true
+        sensorManager.registerListener(listener, gyro, SAMPLING_PERIOD_US, handler)
+        orientation?.let { sensorManager.registerListener(listener, it, SAMPLING_PERIOD_US, handler) }
+        linear?.let { sensorManager.registerListener(listener, it, SAMPLING_PERIOD_US, handler) }
     }
 
     // Activity を閉じるとき

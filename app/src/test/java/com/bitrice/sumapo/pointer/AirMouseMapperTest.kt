@@ -1,0 +1,141 @@
+package com.bitrice.sumapo.pointer
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+
+class AirMouseMapperTest {
+
+    private val dt = 0.005
+
+    // 行優先の 3×3 行列
+    private fun mul(a: DoubleArray, b: DoubleArray) = DoubleArray(9) { i ->
+        val row = i / 3
+        val col = i % 3
+        (0 until 3).sumOf { k -> a[row * 3 + k] * b[k * 3 + col] }
+    }
+
+    private fun rotX(deg: Double): DoubleArray {
+        val c = cos(deg * PI / 180)
+        val s = sin(deg * PI / 180)
+        return doubleArrayOf(1.0, 0.0, 0.0, 0.0, c, -s, 0.0, s, c)
+    }
+
+    private fun rotZ(deg: Double): DoubleArray {
+        val c = cos(deg * PI / 180)
+        val s = sin(deg * PI / 180)
+        return doubleArrayOf(c, -s, 0.0, s, c, 0.0, 0.0, 0.0, 1.0)
+    }
+
+    // 地面から見たベクトルを端末から見たベクトルに直す（回転行列の転置をかける）
+    private fun toDevice(r: DoubleArray, x: Double, y: Double, z: Double) = floatArrayOf(
+        (r[0] * x + r[3] * y + r[6] * z).toFloat(),
+        (r[1] * x + r[4] * y + r[7] * z).toFloat(),
+        (r[2] * x + r[5] * y + r[8] * z).toFloat(),
+    )
+
+    private fun DoubleArray.toFloats() = FloatArray(9) { this[it].toFloat() }
+
+    // 人は地面の +Y 方向（正面）を向いている。いろいろな持ち方
+    private val grips = mapOf(
+        "画面を上に向けて水平" to rotZ(0.0),
+        "画面を手前に45度起こす" to rotX(45.0),
+        "さらに画面の左へ45度傾ける（右利きで音量ボタンを押す持ち方）" to mul(rotX(45.0), rotZ(45.0)),
+        "さらに画面の右へ45度傾ける（左利き）" to mul(rotX(45.0), rotZ(-45.0)),
+        "縦に立てる" to rotX(90.0),
+        "縦に立てて30度傾ける" to mul(rotX(90.0), rotZ(30.0)),
+    )
+
+    @Test
+    fun `どの持ち方でも真横に振ると真横に動く`() {
+        grips.forEach { (name, r) ->
+            val mapper = AirMouseMapper(AirMouseMapper.Params(useTranslation = false))
+            // 上から見て時計回り（右向き）に 1 rad/s
+            val gyro = toDevice(r, 0.0, 0.0, -1.0)
+            val a = mapper.update(r.toFloats(), gyro, null, dt)
+            assertEquals(name, dt, a.dx, 1e-6)
+            assertEquals(name, 0.0, a.dy, 1e-6)
+        }
+    }
+
+    @Test
+    fun `どの持ち方でも上に振ると真上に動く`() {
+        grips.forEach { (name, r) ->
+            val mapper = AirMouseMapper(AirMouseMapper.Params(useTranslation = false))
+            // 右向きの水平軸（地面の +X）まわりに 1 rad/s ＝ 正面が上を向く
+            val gyro = toDevice(r, 1.0, 0.0, 0.0)
+            val a = mapper.update(r.toFloats(), gyro, null, dt)
+            assertEquals(name, 0.0, a.dx, 1e-6)
+            assertEquals(name, -dt, a.dy, 1e-6)
+        }
+    }
+
+    @Test
+    fun `正面を軸にひねってもカーソルは動かない`() {
+        grips.filterKeys { it != "画面を上に向けて水平" }.forEach { (name, r) ->
+            val mapper = AirMouseMapper(AirMouseMapper.Params(useTranslation = false))
+            val gyro = toDevice(r, 0.0, 1.0, 0.0)
+            val a = mapper.update(r.toFloats(), gyro, null, dt)
+            assertEquals(name, 0.0, a.dx, 1e-6)
+            assertEquals(name, 0.0, a.dy, 1e-6)
+        }
+    }
+
+    @Test
+    fun `横に大きく振ったあとも，上下の軸は新しい正面に合わせて回る`() {
+        val r = rotX(45.0)
+        val mapper = AirMouseMapper(AirMouseMapper.Params(useTranslation = false))
+        // 左へ 90 度振る（人が左を向く）
+        repeat(100) { mapper.update(r.toFloats(), toDevice(r, 0.0, 0.0, PI / 2 / (100 * dt)), null, dt) }
+        // 新しい正面は地面の -X。その右向きは +Y なので，+Y まわりの回転が「上へ振る」になる
+        val a = mapper.update(r.toFloats(), toDevice(r, 0.0, 1.0, 0.0), null, dt)
+        assertEquals(-dt, a.dy, 1e-6)
+    }
+
+    // 地面から見た加速度の列を与えて，合計の移動量を求める
+    private fun slide(accels: List<Triple<Double, Double, Double>>, r: DoubleArray = rotX(45.0)): List<PointerAngles> {
+        val mapper = AirMouseMapper()
+        val zeroGyro = floatArrayOf(0f, 0f, 0f)
+        return accels.map { (x, y, z) -> mapper.update(r.toFloats(), zeroGyro, toDevice(r, x, y, z), dt) }
+    }
+
+    private fun profile(peak: Double, seconds: Double, axis: Int): List<Triple<Double, Double, Double>> {
+        val half = (seconds / 2 / dt).toInt()
+        val rest = (0.5 / dt).toInt()
+        fun v(a: Double) = when (axis) {
+            0 -> Triple(a, 0.0, 0.0)
+            else -> Triple(0.0, 0.0, a)
+        }
+        return List(half) { v(peak) } + List(half) { v(-peak) } + List(rest) { v(0.0) }
+    }
+
+    @Test
+    fun `右へ平行移動すると右へ動き，止めたときに戻らない`() {
+        // 2 m/s² で加速→減速（約 4.5cm 動かす）
+        val steps = slide(profile(2.0, 0.3, axis = 0))
+        val path = steps.runningFold(0.0) { sum, a -> sum + a.dx }
+        val peak = path.max()
+        assertTrue("合計 ${path.last()}", path.last() > 0.05)
+        assertTrue("戻り ${peak - path.last()}", peak - path.last() < 0.01)
+        assertEquals(0.0, steps.sumOf { it.dy }, 1e-9)
+    }
+
+    @Test
+    fun `上へ平行移動すると上へ動く`() {
+        val total = slide(profile(2.0, 0.3, axis = 2)).sumOf { it.dy }
+        assertTrue("dy = $total", total < -0.05)
+    }
+
+    @Test
+    fun `小さな加速度の揺らぎでは動かない`() {
+        val random = java.util.Random(7)
+        val noise = List((2.0 / dt).toInt()) {
+            Triple(random.nextGaussian() * 0.08, random.nextGaussian() * 0.08, random.nextGaussian() * 0.08)
+        }
+        val steps = slide(noise)
+        assertEquals(0.0, steps.sumOf { kotlin.math.abs(it.dx) + kotlin.math.abs(it.dy) }, 1e-3)
+    }
+}
