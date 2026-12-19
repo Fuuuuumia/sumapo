@@ -232,7 +232,7 @@ fun AppSelectMenu(
 }
 
 // モックの並び順
-private val menuOrder = listOf(SlideApp.CANVA, SlideApp.POWERPOINT, SlideApp.GOOGLE_SLIDES)
+private val menuOrder = listOf(SlideApp.CANVA, SlideApp.POWERPOINT, SlideApp.GOOGLE_SLIDES, SlideApp.DESKTOP)
 
 // メニューの外側をタップしたら閉じるための透明な面
 @Composable

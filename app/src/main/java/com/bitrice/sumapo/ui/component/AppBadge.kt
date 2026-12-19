@@ -20,6 +20,7 @@ val SlideApp.badgeColor: Color
         SlideApp.CANVA -> Color(0xFF7D2AE8)
         SlideApp.POWERPOINT -> Color(0xFFC43E1C)
         SlideApp.GOOGLE_SLIDES -> Color(0xFFB45309)
+        SlideApp.DESKTOP -> Color(0xFF2563EB)
     }
 
 val SlideApp.badgeLetter: String
@@ -27,6 +28,7 @@ val SlideApp.badgeLetter: String
         SlideApp.CANVA -> "C"
         SlideApp.POWERPOINT -> "P"
         SlideApp.GOOGLE_SLIDES -> "G"
+        SlideApp.DESKTOP -> "D"
     }
 
 // スライドソフトを表す角丸の四角

@@ -89,11 +89,29 @@ class SumapoAppStateTest {
     }
 
     @Test
-    fun `ポインターのキーがないソフトでは使えない`() {
-        send(UiEvent.SelectApp(SlideApp.CANVA), UiEvent.PointerPress(true), UiEvent.PointerPress(false))
+    fun `Canvaとデスクトップではキーを送らずポインターの押下状態を更新する`() {
+        for (app in listOf(SlideApp.CANVA, SlideApp.DESKTOP)) {
+            send(UiEvent.SelectApp(app), UiEvent.PointerPress(true))
+            assertTrue(ui.pointerActive)
+            send(UiEvent.PointerPress(false))
+            assertFalse(ui.pointerActive)
+        }
+        assertTrue(sent.isEmpty())
+    }
 
-        assertFalse(ui.pointerEnabled)
-        assertEquals(emptyList<KeyStroke>(), sent)
+    @Test
+    fun `デスクトップではカーソルだけが使える`() {
+        send(UiEvent.SelectApp(SlideApp.DESKTOP))
+        val disabled = setOf(PresenterTab.SCREEN, PresenterTab.TIMER, PresenterTab.EFFECT)
+        assertEquals(disabled, ui.disabledTabs)
+        for (tab in disabled) {
+            send(UiEvent.TabClick(tab))
+            assertNull(ui.panel)
+            assertNull(ui.selectedTab)
+        }
+        send(UiEvent.TabClick(PresenterTab.CURSOR))
+        assertTrue(ui.cursorMode)
+        assertTrue(sent.isEmpty())
     }
 
     @Test

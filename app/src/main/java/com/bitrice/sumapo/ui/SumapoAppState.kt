@@ -62,7 +62,6 @@ class SumapoAppState(openHostMenu: Boolean) {
         openMenu = openMenu,
         memoPages = memoPages,
         memoPageIndex = memoPageIndex,
-        pointerEnabled = SlideAction.LASER in app.shortcuts,
         pointerActive = pointerActive,
         selectedTab = panelTab ?: PresenterTab.CURSOR.takeIf { cursorMode },
         cursorMode = cursorMode,
@@ -88,6 +87,7 @@ class SumapoAppState(openHostMenu: Boolean) {
                 releasePointer(sendKey)
                 if (event.app != app) activeActions = emptySet()
                 app = event.app
+                panelTab = null
                 openMenu = null
             }
             UiEvent.ToggleEditMode -> {
@@ -108,8 +108,8 @@ class SumapoAppState(openHostMenu: Boolean) {
             is UiEvent.PointerPress -> when {
                 !event.pressed -> releasePointer(sendKey)
                 !connected -> onNotConnected()
-                else -> app.shortcuts[SlideAction.LASER]?.let {
-                    sendKey(it.on)
+                else -> {
+                    app.shortcuts[SlideAction.LASER]?.on?.let(sendKey)
                     pointerActive = true
                 }
             }
@@ -119,7 +119,7 @@ class SumapoAppState(openHostMenu: Boolean) {
                     cursorMode = !cursorMode
                     panelTab = null
                 } else {
-                    panelTab = event.tab.takeIf { it != panelTab }
+                    panelTab = event.tab.takeIf { it != panelTab && it !in app.disabledTabs() }
                 }
             }
             is UiEvent.PanelItemClick -> {

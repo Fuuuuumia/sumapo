@@ -29,8 +29,6 @@ data class PresenterUiState(
     val memoPages: List<MemoPage> = emptyList(),
     val memoPageIndex: Int = 0,
 
-    // 選択中のソフトでポインターを使えるか
-    val pointerEnabled: Boolean = true,
     // ポインターを表示中
     val pointerActive: Boolean = false,
     val pointerPosition: PointerPosition = PointerPosition.RIGHT,
@@ -94,7 +92,6 @@ fun PresenterScreen(
         // ポインター召喚
         if (left || right) {
             PointerButton(
-                enabled = state.pointerEnabled,
                 active = state.pointerActive,
                 onPressChange = { onEvent(UiEvent.PointerPress(it)) },
                 modifier = Modifier
