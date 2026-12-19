@@ -62,15 +62,68 @@ class AirMouseMapperTest {
         }
     }
 
+    // 上下に振るときの軸：端末の横軸（X）を水平面に写した向き
+    private fun rightOf(r: DoubleArray): Pair<Double, Double> {
+        val len = kotlin.math.hypot(r[0], r[3])
+        return r[0] / len to r[3] / len
+    }
+
     @Test
     fun `どの持ち方でも上に振ると真上に動く`() {
         grips.forEach { (name, r) ->
             val mapper = AirMouseMapper(AirMouseMapper.Params(useTranslation = false, rotationScale = 1.0))
-            // 右向きの水平軸（地面の +X）まわりに 1 rad/s ＝ 正面が上を向く
-            val gyro = toDevice(r, 1.0, 0.0, 0.0)
+            // 横軸を水平にした軸まわりに 1 rad/s ＝ 手首を上に振る
+            val (rx, ry) = rightOf(r)
+            val gyro = toDevice(r, rx, ry, 0.0)
             val a = mapper.update(r.toFloats(), gyro, null, dt)
             assertEquals(name, 0.0, a.dx, 1e-6)
             assertEquals(name, -dt, a.dy, 1e-6)
+        }
+    }
+
+    private fun rotY(deg: Double): DoubleArray {
+        val c = cos(deg * PI / 180)
+        val s = sin(deg * PI / 180)
+        return doubleArrayOf(c, 0.0, s, 0.0, 1.0, 0.0, -s, 0.0, c)
+    }
+
+    // 上端を正面（スクリーン）に向け，画面の横軸（端末の X）を水平から傾けていく持ち方
+    private val tiltedGrips = listOf(15.0, 30.0, 45.0, 60.0, 75.0, -30.0, -60.0).flatMap { deg ->
+        listOf(
+            "上端を正面に向けて横軸を ${deg}度傾ける" to rotY(deg),
+            "上端を正面に少し上げ，横軸を ${deg}度傾ける" to mul(rotX(20.0), rotY(deg)),
+        )
+    }
+
+    @Test
+    fun `横軸を水平から傾けて持っても，上下左右が入れ替わらない`() {
+        tiltedGrips.forEach { (name, r) ->
+            val yaw = AirMouseMapper(AirMouseMapper.Params(useTranslation = false, rotationScale = 1.0))
+                .update(r.toFloats(), toDevice(r, 0.0, 0.0, -1.0), null, dt)
+            assertEquals("$name 横", dt, yaw.dx, 1e-6)
+            assertEquals("$name 横", 0.0, yaw.dy, 1e-6)
+
+            // 正面（地面の +Y）が上を向くように振る
+            val pitch = AirMouseMapper(AirMouseMapper.Params(useTranslation = false, rotationScale = 1.0))
+                .update(r.toFloats(), toDevice(r, 1.0, 0.0, 0.0), null, dt)
+            assertEquals("$name 縦", 0.0, pitch.dx, 1e-6)
+            if (name.startsWith("上端を正面に向けて")) {
+                assertEquals("$name 縦", -dt, pitch.dy, 1e-6)
+            } else {
+                // 上端を上げたまま大きく傾けると横軸が斜めになり，少し弱まる。それでも逆向きにはならない
+                assertTrue("$name 縦 ${pitch.dy}", pitch.dy < -dt * 0.6)
+            }
+        }
+    }
+
+    @Test
+    fun `横軸を傾けて持っても，右への平行移動は右に動く`() {
+        tiltedGrips.forEach { (name, r) ->
+            val mapper = AirMouseMapper()
+            val total = profile(2.0, 0.3, axis = 0)
+                .map { (x, y, z) -> mapper.update(r.toFloats(), floatArrayOf(0f, 0f, 0f), toDevice(r, x, y, z), dt) }
+            assertTrue("$name: ${total.sumOf { it.dx }}", total.sumOf { it.dx } > 0.05)
+            assertEquals(name, 0.0, total.sumOf { it.dy }, 1e-9)
         }
     }
 
@@ -91,9 +144,11 @@ class AirMouseMapperTest {
 
     @Test
     fun `正面を軸にひねってもカーソルは動かない`() {
-        grips.filterKeys { it != "画面を上に向けて水平" }.forEach { (name, r) ->
+        grips.forEach { (name, r) ->
             val mapper = AirMouseMapper(AirMouseMapper.Params(useTranslation = false, rotationScale = 1.0))
-            val gyro = toDevice(r, 0.0, 1.0, 0.0)
+            // 正面（真上 × 右向き）を軸にした回転
+            val (rx, ry) = rightOf(r)
+            val gyro = toDevice(r, -ry, rx, 0.0)
             val a = mapper.update(r.toFloats(), gyro, null, dt)
             assertEquals(name, 0.0, a.dx, 1e-6)
             assertEquals(name, 0.0, a.dy, 1e-6)
@@ -102,11 +157,17 @@ class AirMouseMapperTest {
 
     @Test
     fun `横に大きく振ったあとも，上下の軸は新しい正面に合わせて回る`() {
-        val r = rotX(45.0)
+        val start = rotX(45.0)
         val mapper = AirMouseMapper(AirMouseMapper.Params(useTranslation = false, rotationScale = 1.0))
-        // 左へ 90 度振る（人が左を向く）
-        repeat(100) { mapper.update(r.toFloats(), toDevice(r, 0.0, 0.0, PI / 2 / (100 * dt)), null, dt) }
+        // 左へ 90 度振る（人が左を向く）。端末の姿勢も一緒に回る
+        val steps = 100
+        val rate = PI / 2 / (steps * dt)
+        repeat(steps) { i ->
+            val r = mul(rotZ(90.0 * i / steps), start)
+            mapper.update(r.toFloats(), toDevice(r, 0.0, 0.0, rate), null, dt)
+        }
         // 新しい正面は地面の -X。その右向きは +Y なので，+Y まわりの回転が「上へ振る」になる
+        val r = mul(rotZ(90.0), start)
         val a = mapper.update(r.toFloats(), toDevice(r, 0.0, 1.0, 0.0), null, dt)
         assertEquals(-dt, a.dy, 1e-6)
     }

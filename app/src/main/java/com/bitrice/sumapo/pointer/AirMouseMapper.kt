@@ -21,11 +21,12 @@ data class PointerAngles(val dx: Double, val dy: Double) {
 //   ジャイロは端末から見た回転なので，持ち方（傾き・左右の利き手）によって軸がずれる。
 //   そこで端末の姿勢（重力を基準にした回転行列）を使って，地面から見た回転に直してから使う。
 //   - 横：鉛直軸（重力の向き）まわりの回転 → 持ち方に関係なく「真横に振った分」だけ横に動く
-//   - 縦：「正面」に直交する水平軸まわりの回転 → 上下に振った分だけ縦に動く
-//   正面（heading）は押した瞬間に決め，横に振ったらそれに合わせて回す
+//   - 縦：端末の横軸（画面の左右）を水平面に写した軸まわりの回転 → 上下に振った分だけ縦に動く
+//     横軸を水平から傾けて持っても，軸は常に水平なので上下左右が入れ替わらない
+//   横軸が真上・真下を向いて決まらないときだけ，押した瞬間の正面（heading）を横の回転に合わせて追いかけて使う
 //
 // ■ 平行移動（腕ごと動かす・肘で弧を描く）
-//   重力を除いた加速度を地面から見た向きに直し，横（正面に直交する水平方向）と縦（鉛直方向）を積分して速度にする。
+//   重力を除いた加速度を地面から見た向きに直し，横（上と同じ右向きの水平方向）と縦（鉛直方向）を積分して速度にする。
 //   速度は armLength で割って角度に換算し，回転の分に足す（10cm 動かす ≒ 0.1/armLength rad 振る）。
 //   加速度の積分はずれが溜まるので，
 //   - 小さい加速度は無視する（不感帯）
@@ -96,7 +97,10 @@ class AirMouseMapper(private val params: Params = Params()) {
         val wy = mulY(rotation, gyro)
         val wz = mulZ(rotation, gyro)
 
-        // 正面に直交する右向きの水平ベクトル（正面 × 真上）
+        // 上下に振るときの回転軸（右向きの水平ベクトル）
+        // 端末の横軸（画面の左右，X）を水平面に写した向きを使う。手首を上下に振ると，端末はほぼ横軸まわりに回るため。
+        // 横軸が真上や真下を向いて決まらないときは，これまで追いかけてきた正面から求めた向きに切り替える
+        followDeviceRight(rotation)
         val rightX = headingY
         val rightY = -headingX
 
@@ -128,34 +132,43 @@ class AirMouseMapper(private val params: Params = Params()) {
         return PointerAngles(dx, dy)
     }
 
-    // 正面を決める
-    // 基本は端末の背面（-Z）の向き。画面に沿って傾けても（左右の利き手の持ち方）変わらないため。
-    // 画面を真上に向けて持っていると背面は下を向いて決まらないので，そのときは端末の上端（Y）の向きを使う
+    // 押した瞬間の正面を決める（横軸が真上・真下を向いて決まらないときの予備）
+    // 端末の上端（Y）と背面（-Z）のうち，より水平に近いほうがスクリーンを指していると考える
+    // （上端を向けて持つ持ち方なら上端，画面を立てて自分に向ける持ち方なら背面）
     private fun initHeading(r: FloatArray) {
-        val backX = -r[2].toDouble()
-        val backY = -r[5].toDouble()
         val topX = r[1].toDouble()
         val topY = r[4].toDouble()
-        val backLen = hypot(backX, backY)
+        val backX = -r[2].toDouble()
+        val backY = -r[5].toDouble()
         val topLen = hypot(topX, topY)
-        val t = ((backLen - 0.15) / (0.4 - 0.15)).coerceIn(0.0, 1.0)
-        val w = t * t * (3 - 2 * t)
-        var fx = 0.0
-        var fy = 0.0
-        if (backLen > 1e-6) {
-            fx += w * backX / backLen
-            fy += w * backY / backLen
-        }
-        if (topLen > 1e-6) {
-            fx += (1 - w) * topX / topLen
-            fy += (1 - w) * topY / topLen
-        }
-        val len = hypot(fx, fy)
+        val backLen = hypot(backX, backY)
+        val (fx, fy, len) = if (topLen >= backLen) Triple(topX, topY, topLen) else Triple(backX, backY, backLen)
         if (len > 1e-6) {
             headingX = fx / len
             headingY = fy / len
         }
         hasHeading = true
+    }
+
+    // 端末の横軸（X）を水平面に写した向きに，右向きの軸を合わせる
+    // 横軸が水平に近いほど横軸の向きを使い，真上・真下に近づくほど今までの向きを使う（smoothstep でつなぐ）
+    private fun followDeviceRight(r: FloatArray) {
+        val sideX = r[0].toDouble()
+        val sideY = r[3].toDouble()
+        val sideLen = hypot(sideX, sideY)
+        val t = ((sideLen - 0.15) / (0.35 - 0.15)).coerceIn(0.0, 1.0)
+        val w = t * t * (3 - 2 * t)
+        if (w == 0.0) return
+        // 今の右向き（正面 × 真上）
+        var rx = (1 - w) * headingY
+        var ry = (1 - w) * -headingX
+        rx += w * sideX / sideLen
+        ry += w * sideY / sideLen
+        val len = hypot(rx, ry)
+        if (len < 1e-6) return
+        // 右向きから正面に戻す（正面 = 真上 × 右向き）
+        headingX = -ry / len
+        headingY = rx / len
     }
 
     private fun rotateHeading(angle: Double) {
