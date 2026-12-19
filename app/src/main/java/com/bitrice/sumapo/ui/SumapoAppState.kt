@@ -1,16 +1,15 @@
 package com.bitrice.sumapo.ui
 
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import com.bitrice.sumapo.data.SavedMemo
 import com.bitrice.sumapo.hid.KeyStroke
 import com.bitrice.sumapo.memo.pageIndexAt
 import com.bitrice.sumapo.memo.parseMemo
@@ -27,14 +26,22 @@ import com.bitrice.sumapo.ui.presenter.panelState
 
 // アプリ全体の画面の状態。UiEvent を受け取って状態を変え，必要ならキーを送る
 @Stable
-class SumapoAppState(openHostMenu: Boolean) {
+class SumapoAppState(
+    openHostMenu: Boolean,
+    savedProfile: String? = null,
+    initialMemo: String = "",
+    initialPage: Int = 0,
+    initialCursorMode: Boolean = false,
+) {
 
     // 編集モード
     var editing by mutableStateOf(false)
         private set
 
     // 選択中のスライドソフト
-    var app by mutableStateOf(SlideApp.GOOGLE_SLIDES)
+    var app by mutableStateOf(
+        SlideApp.entries.find { it.name == savedProfile } ?: SlideApp.GOOGLE_SLIDES,
+    )
         private set
 
     // 未接続で起動したときは，接続先メニューを開いた状態から始める
@@ -42,15 +49,21 @@ class SumapoAppState(openHostMenu: Boolean) {
         private set
 
     // 発表者メモ（Markdown）
-    var memo by mutableStateOf(TextFieldValue())
+    var memo by mutableStateOf(TextFieldValue(initialMemo))
 
     private val memoPages by derivedStateOf { parseMemo(memo.text) }
-    private var requestedPage by mutableIntStateOf(0)
+    private var requestedPage by mutableIntStateOf(initialPage.coerceIn(0, memoPages.lastIndex.coerceAtLeast(0)))
 
     // 編集でページが減っても範囲からはみ出さないようにする
     private val memoPageIndex get() = requestedPage.coerceIn(0, memoPages.lastIndex.coerceAtLeast(0))
 
-    private var cursorMode by mutableStateOf(false)
+    internal fun memoSnapshot() = SavedMemo(
+        text = memo.text,
+        page = if (editing) memoPages.pageIndexAt(memo.selection.start) else memoPageIndex,
+    )
+
+    var cursorMode by mutableStateOf(initialCursorMode)
+        private set
     private var panelTab by mutableStateOf<PresenterTab?>(null)
     private var pointerActive by mutableStateOf(false)
 
@@ -102,8 +115,8 @@ class SumapoAppState(openHostMenu: Boolean) {
                 openMenu = null
             }
 
-            UiEvent.PrevMemoPage -> requestedPage = memoPageIndex - 1
-            UiEvent.NextMemoPage -> requestedPage = memoPageIndex + 1
+            UiEvent.PrevMemoPage -> requestedPage = (memoPageIndex - 1).coerceAtLeast(0)
+            UiEvent.NextMemoPage -> requestedPage = (memoPageIndex + 1).coerceAtMost(memoPages.lastIndex.coerceAtLeast(0))
 
             is UiEvent.PointerPress -> when {
                 !event.pressed -> releasePointer(sendKey)
@@ -189,45 +202,29 @@ class SumapoAppState(openHostMenu: Boolean) {
     }
 
     companion object {
-        // 画面が作り直されても（ダークモードの切り替えなど）メモや表示を失わないように保存する
-        val Saver = listSaver<SumapoAppState, Any>(
+        // 本文は DataStore から取得し、サイズ制限のある Bundle には入れない。
+        internal fun saverFor(initial: SumapoAppState) = listSaver<SumapoAppState, Any>(
             save = {
                 listOf(
                     it.editing,
-                    it.app.name,
-                    it.memo.text,
                     it.memo.selection.start,
                     it.memo.selection.end,
-                    it.requestedPage,
                     it.panelTab?.name.orEmpty(),
                     it.activeActions.joinToString(",") { action -> action.name },
-                    it.cursorMode,
                 )
             },
             restore = { saved ->
-                SumapoAppState(openHostMenu = false).apply {
+                initial.apply {
+                    openMenu = null
                     editing = saved[0] as Boolean
-                    app = SlideApp.valueOf(saved[1] as String)
-                    memo = TextFieldValue(
-                        text = saved[2] as String,
-                        selection = TextRange(saved[3] as Int, saved[4] as Int),
-                    )
-                    requestedPage = saved[5] as Int
+                    memo = memo.copy(selection = TextRange(saved[1] as Int, saved[2] as Int))
                     panelTab = PresenterTab.entries.find {
-                        it.name == saved[6] && app.panelActions(it).isNotEmpty()
+                        it.name == saved[3] && app.panelActions(it).isNotEmpty()
                     }
-                    cursorMode = saved.getOrNull(8) as? Boolean ?: (saved[6] == PresenterTab.CURSOR.name)
-                    val active = (saved[7] as String).split(",")
+                    val active = (saved[4] as String).split(",")
                     activeActions = SlideAction.entries.filter { it.name in active }.toSet()
                 }
             },
         )
     }
 }
-
-@Composable
-fun rememberSumapoAppState(connected: Boolean): SumapoAppState =
-    rememberSaveable(saver = SumapoAppState.Saver) {
-        // まだ接続していなければ，接続先メニューを開いて始める
-        SumapoAppState(openHostMenu = !connected)
-    }
