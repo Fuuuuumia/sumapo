@@ -62,6 +62,17 @@ object SumapoIcons {
             "M18.5 14.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z",
     )
 
+    // タッチパッド。区切り線（左右クリックの境目）は塗りを抜いて背景色を透かす
+    val Touchpad = filled(
+        roundRect(2.5f, 4f, 19f, 16f, 3.5f) +
+            roundRect(2.5f, 13.6f, 19f, 1.8f, 0.9f) +
+            roundRect(11.1f, 15.4f, 1.8f, 4.6f, 0.9f),
+        fillType = PathFillType.EvenOdd,
+    )
+
+    // 切り替え（⇆）
+    val Swap = stroked("M7 7h13M16 3l4 4-4 4M17 17H4M8 13l-4 4 4 4", 2.2f)
+
     // 上部バー
     val Laptop = filled(roundRect(4f, 4.5f, 16f, 11f, 2f) + roundRect(1.5f, 17.5f, 21f, 2.2f, 1.1f))
     val More = filled(circle(5f, 12f, 2f) + circle(12f, 12f, 2f) + circle(19f, 12f, 2f))

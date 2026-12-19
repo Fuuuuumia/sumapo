@@ -12,7 +12,7 @@ class PanelContentsTest {
     fun `使えるキーがないタブだけを無効にする`() {
         assertEquals(emptySet<PresenterTab>(), SlideApp.CANVA.disabledTabs())
         for (app in listOf(SlideApp.POWERPOINT, SlideApp.GOOGLE_SLIDES)) {
-            assertEquals(setOf(PresenterTab.EFFECT), app.disabledTabs())
+            assertEquals(emptySet<PresenterTab>(), app.disabledTabs())
             assertNull(app.panelState(PresenterTab.TIMER, emptySet()))
         }
     }
@@ -32,6 +32,38 @@ class PanelContentsTest {
             assertEquals(
                 listOf(PanelItem("最初のスライド", "Home"), PanelItem("最後のスライド", "End")),
                 panel.items.reversed(),
+            )
+        }
+    }
+
+    @Test
+    fun `4番目のタブはプロファイルに応じて切り替えか演出になる`() {
+        for (app in listOf(SlideApp.POWERPOINT, SlideApp.GOOGLE_SLIDES)) {
+            assertEquals(PresenterTab.SWITCH, app.tabs[3].id)
+            assertEquals("切り替え", app.tabs[3].label)
+        }
+        assertEquals(PresenterTab.EFFECT, SlideApp.CANVA.tabs[3].id)
+    }
+
+    @Test
+    fun `左端のタブはどのプロファイルでもパッドと表示する`() {
+        for (app in SlideApp.entries) {
+            assertEquals("パッド", app.tabs.first().label)
+        }
+    }
+
+    @Test
+    fun `切り替えパネルは下からポインター，カーソルの順に並べる`() {
+        val hints = mapOf(
+            SlideApp.POWERPOINT to listOf("Ctrl+L", "Ctrl+A"),
+            SlideApp.GOOGLE_SLIDES to listOf("L", "L"),
+        )
+        hints.forEach { (app, keys) ->
+            val panel = app.panelState(PresenterTab.SWITCH, emptySet())!!
+            assertEquals("切り替え", panel.title)
+            assertEquals(
+                listOf(PanelItem("ポインターにする", keys[0]), PanelItem("カーソルにする", keys[1])),
+                panel.items,
             )
         }
     }

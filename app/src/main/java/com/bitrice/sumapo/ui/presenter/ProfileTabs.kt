@@ -7,7 +7,7 @@ import com.bitrice.sumapo.ui.component.SumapoIcons
 
 // 選択状態の保存には、表示名や並び順に依存しない識別子を使う。
 enum class PresenterTab {
-    CURSOR, SCREEN, TIMER, SLIDES, EFFECT;
+    CURSOR, SCREEN, TIMER, SLIDES, EFFECT, SWITCH;
 
     val opensPanel: Boolean get() = this != CURSOR
 }
@@ -21,7 +21,7 @@ internal data class TabSpec(
     val actions: List<SlideAction> = emptyList(),
 )
 
-private val cursor = TabSpec(PresenterTab.CURSOR, "カーソル", SumapoIcons.Cursor)
+private val cursor = TabSpec(PresenterTab.CURSOR, "パッド", SumapoIcons.Touchpad)
 private val screen = TabSpec(
     PresenterTab.SCREEN, "画面", SumapoIcons.Screen,
     actions = listOf(
@@ -50,10 +50,15 @@ private val effect = TabSpec(
         SlideAction.DRUMROLL, SlideAction.MIC_DROP,
     ),
 )
+private val switch = TabSpec(
+    PresenterTab.SWITCH, "切り替え", SumapoIcons.Swap,
+    // パネルは下から並ぶので，タブに近い下側がポインター
+    actions = listOf(SlideAction.POINTER_MODE, SlideAction.CURSOR_MODE),
+)
 
 // プロファイルごとの並び。個別の表示変更は各タブの copy(label = ..., icon = ...) で指定する。
 private val standardTabs = listOf(cursor, screen, timer, effect)
-private val slideTabs = listOf(cursor, screen, slides, effect)
+private val slideTabs = listOf(cursor, screen, slides, switch)
 
 internal val SlideApp.tabs: List<TabSpec>
     get() = when (this) {
