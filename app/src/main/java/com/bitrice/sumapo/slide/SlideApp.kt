@@ -14,6 +14,8 @@ enum class SlideApp(val label: String, val shortcuts: Map<SlideAction, Shortcut>
             on = KeyStroke(KeyCode.L, KeyModifier.CTRL),
             off = KeyStroke(KeyCode.A, KeyModifier.CTRL),
         ),
+        SlideAction.POINTER_MODE to Shortcut(KeyStroke(KeyCode.L, KeyModifier.CTRL)),
+        SlideAction.CURSOR_MODE to Shortcut(KeyStroke(KeyCode.A, KeyModifier.CTRL)),
         SlideAction.BLACK_SCREEN to Shortcut(KeyStroke(KeyCode.B)),
         SlideAction.WHITE_SCREEN to Shortcut(KeyStroke(KeyCode.W)),
     )),
@@ -27,6 +29,9 @@ enum class SlideApp(val label: String, val shortcuts: Map<SlideAction, Shortcut>
             on = KeyStroke(KeyCode.L),
             off = KeyStroke(KeyCode.L),
         ),
+        SlideAction.POINTER_MODE to Shortcut(KeyStroke(KeyCode.L)),
+        // TODO: Google Slides の L はトグル。カーソルにするの扱いは要検討
+        SlideAction.CURSOR_MODE to Shortcut(KeyStroke(KeyCode.L)),
         SlideAction.BLACK_SCREEN to Shortcut(KeyStroke(KeyCode.B)),
         SlideAction.WHITE_SCREEN to Shortcut(KeyStroke(KeyCode.W)),
     )),

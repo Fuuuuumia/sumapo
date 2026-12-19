@@ -221,6 +221,33 @@ class SumapoAppStateTest {
     }
 
     @Test
+    fun `切り替えは選んだ項目のキーを1回送ってパネルを閉じる`() {
+        send(UiEvent.SelectApp(SlideApp.POWERPOINT))
+        for ((index, code) in listOf(KeyCode.L, KeyCode.A).withIndex()) {
+            sent.clear()
+            send(UiEvent.TabClick(PresenterTab.SWITCH), UiEvent.PanelItemClick(index))
+            assertEquals(listOf(KeyStroke(code, KeyModifier.CTRL)), sent)
+            assertNull(ui.panel)
+        }
+    }
+
+    @Test
+    fun `切り替えは状態を持たず，2回続けて選んでも解除と表示しない`() {
+        val switch = UiEvent.TabClick(PresenterTab.SWITCH)
+        send(UiEvent.SelectApp(SlideApp.POWERPOINT))
+        for ((index, code) in listOf(KeyCode.L, KeyCode.A).withIndex()) {
+            sent.clear()
+            repeat(2) { send(switch, UiEvent.PanelItemClick(index)) }
+            assertEquals(List(2) { KeyStroke(code, KeyModifier.CTRL) }, sent)
+
+            send(switch)
+            assertEquals(listOf("ポインターにする", "カーソルにする"), ui.panel!!.items.map { it.label })
+            assertTrue(ui.panel!!.items.none { it.active })
+            send(UiEvent.DismissPanel)
+        }
+    }
+
+    @Test
     fun `未接続のときは何も送らず，オンにもしない`() {
         send(UiEvent.PointerPress(true), connected = false)
         send(UiEvent.SelectApp(SlideApp.CANVA), UiEvent.TabClick(PresenterTab.EFFECT), UiEvent.PanelItemClick(0), connected = false)

@@ -1,6 +1,7 @@
 package com.bitrice.sumapo.ui.presenter
 
 import com.bitrice.sumapo.hid.KeyCode
+import com.bitrice.sumapo.hid.KeyModifier
 import com.bitrice.sumapo.hid.KeyStroke
 import com.bitrice.sumapo.slide.SlideAction
 import com.bitrice.sumapo.slide.SlideApp
@@ -38,7 +39,7 @@ fun SlideApp.panelState(tab: PresenterTab, active: Set<SlideAction>): PanelState
 
 // パネルの右端に出すキーの名前
 private val KeyStroke.hint: String
-    get() = when (keyCode) {
+    get() = (if (modifiers and KeyModifier.CTRL != 0) "Ctrl+" else "") + when (keyCode) {
         KeyCode.HOME -> "Home"
         KeyCode.END -> "End"
         in KeyCode.A..KeyCode.Z -> ('A' + (keyCode - KeyCode.A)).toString()

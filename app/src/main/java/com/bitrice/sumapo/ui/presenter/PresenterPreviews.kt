@@ -141,6 +141,17 @@ private fun PreviewSlideNavigation() = Presenter(
     ),
 )
 
+@Preview(name = "切り替え", widthDp = 390, heightDp = 844)
+@Composable
+private fun PreviewSwitch() = Presenter(
+    sampleState.copy(
+        app = SlideApp.POWERPOINT,
+        disabledTabs = SlideApp.POWERPOINT.disabledTabs(),
+        selectedTab = PresenterTab.SWITCH,
+        panel = SlideApp.POWERPOINT.panelState(PresenterTab.SWITCH, emptySet()),
+    ),
+)
+
 @Preview(name = "使えないタブ（グレーアウト）", widthDp = 390, heightDp = 844)
 @Composable
 private fun PreviewDisabledTab() =

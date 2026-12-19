@@ -9,6 +9,8 @@ enum class SlideAction(val label: String) {
 
     // ポインター
     LASER("レーザー"),
+    POINTER_MODE("ポインターにする"),
+    CURSOR_MODE("カーソルにする"),
 
     // 画面
     BLACK_SCREEN("画面を黒くする"),
