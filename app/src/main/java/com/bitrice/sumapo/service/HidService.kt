@@ -311,12 +311,16 @@ class HidService : Service() {
         private const val NOTIFICATION_ID = 1
     }
 
-    fun sendMouseMove(dx: Int, dy: Int) = enqueueInput { hid, host ->
+    fun sendMouseMove(dx: Int, dy: Int, held: Boolean) = enqueueInput { hid, host ->
+        if (dx == 0 && dy == 0) {
+            hid.sendReport(host, HidReportDescriptor.ID_MOUSE, HidReports.mouseMove(0, 0, held))
+            return@enqueueInput
+        }
         var x = dx
         var y = dy
         while (x != 0 || y != 0) {
             val parts = (maxOf(kotlin.math.abs(x), kotlin.math.abs(y)) + 126) / 127
-            val report = HidReports.mouseMove(x / parts, y / parts)
+            val report = HidReports.mouseMove(x / parts, y / parts, held)
             if (!hid.sendReport(host, HidReportDescriptor.ID_MOUSE, report)) return@enqueueInput
             x -= x / parts
             y -= y / parts

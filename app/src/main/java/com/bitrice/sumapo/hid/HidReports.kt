@@ -23,9 +23,9 @@ object HidReports {
     )
 
     // マウスの移動レポートを生成
-    fun mouseMove(dx: Int, dy: Int): ByteArray {
+    fun mouseMove(dx: Int, dy: Int, held: Boolean = false): ByteArray {
         return byteArrayOf(
-            0, // ボタンは押していない
+            if (held) 1 else 0,
             dx.coerceIn(-127, 127).toByte(),
             dy.coerceIn(-127, 127).toByte()
         )

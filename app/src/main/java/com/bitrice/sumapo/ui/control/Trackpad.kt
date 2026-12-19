@@ -1,5 +1,7 @@
 package com.bitrice.sumapo.ui.control
 
+import android.view.HapticFeedbackConstants
+import android.view.View
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroidSize
@@ -12,160 +14,169 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
-import kotlin.math.abs
-import kotlin.math.hypot
+import androidx.compose.ui.platform.LocalView
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 @Composable
 fun Trackpad(
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
     onRightClick: () -> Unit = {},
-    onMouseMove: (Int, Int) -> Unit = { _, _ -> },
+    onMouseMove: (Int, Int, Boolean) -> Unit = { _, _, _ -> },
     onWheel: (Int, Int, Boolean) -> Unit = { _, _, _ -> }
 ) {
     val click by rememberUpdatedState(onClick)
     val rightClick by rememberUpdatedState(onRightClick)
     val move by rememberUpdatedState(onMouseMove)
     val wheel by rememberUpdatedState(onWheel)
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceVariant
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    down.consume()
-                    val gesture = PadGesture(viewConfiguration.touchSlop, density)
-                    val origins = mutableMapOf(down.id to down.position)
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        if (event.changes.any { it.isConsumed }) break
-                        val fingers = event.changes.count { it.pressed }
-                        if (gesture.canTap || gesture.canRightTap) {
-                            for (change in event.changes) {
-                                if (change.pressed && !change.previousPressed) {
-                                    origins[change.id] = change.position
-                                }
-                                val start = origins[change.id] ?: continue
-                                if ((change.position - start).getDistance() > viewConfiguration.touchSlop) {
-                                    gesture.cancelTap()
-                                }
-                            }
-                        }
-                        if (fingers == 0) {
-                            val elapsed = event.changes.first().uptimeMillis - down.uptimeMillis
-                            if (event.changes.all { it.changedToUp() } &&
-                                elapsed < viewConfiguration.longPressTimeoutMillis
-                            ) {
-                                when {
-                                    gesture.canTap -> click()
-                                    gesture.canRightTap -> rightClick()
-                                }
-                            }
-                            event.changes.forEach { it.consume() }
-                            break
-                        }
-                        val pan = event.calculatePan()
-                        val spanChange = if (fingers == 2) {
-                            2 * (event.calculateCentroidSize(true) - event.calculateCentroidSize(false))
-                        } else 0f
-                        gesture.update(fingers, pan.x, pan.y, spanChange, move, wheel)
-                        event.changes.forEach { it.consume() }
-                    }
+    val view = LocalView.current
+    val preferences = rememberPadPreferences()
+    val settings = preferences.settings
+    fun feedback() {
+        if (settings.haptics) view.performPadClickFeedback()
+    }
+
+    Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceVariant) {
+        Box(contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.matchParentSize().pointerInput(settings, preferences.open) {
+                    if (preferences.open) return@pointerInput
+                    handlePad(settings, { click() }, { rightClick() },
+                        { x, y, held -> move(x, y, held) }, { h, v, zoom -> wheel(h, v, zoom) }, ::feedback)
                 }
-            }
-        ) {
+            )
             Text("トラックパッド", style = MaterialTheme.typography.labelLarge)
+            PadSettingsButton(preferences, Modifier.align(Alignment.TopEnd))
         }
     }
 }
 
-internal class PadGesture(
-    private val slop: Float,
-    density: Float
-) {
-    private val moveThreshold = minOf(slop, 2f * density)
-    private val scrollStep = 12f * density
-    private val zoomStep = 24f * density
-
-    // Kurza (Patrik Florek, MIT) と同じく、画面上の移動量(px)を1.5倍する。
-    // https://github.com/patrikflorek/Kurza
-    private val sensitivity = 1.5f
-
-    private enum class Mode { TAP, MOVE, TWO, RELEASING, SCROLL, ZOOM, DONE }
-
-    private var mode = Mode.TAP
-    private var x = 0f
-    private var y = 0f
-    private var span = 0f
-    private var tapCancelled = false
-    val canTap get() = !tapCancelled && mode == Mode.TAP
-    val canRightTap get() = !tapCancelled && (mode == Mode.TWO || mode == Mode.RELEASING)
-
-    fun cancelTap() {
-        tapCancelled = true
+internal fun View.performPadClickFeedback() {
+    if (!performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)) {
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
     }
+}
 
-    fun update(
-        fingers: Int, dx: Float, dy: Float, spanChange: Float,
-        move: (Int, Int) -> Unit, wheel: (Int, Int, Boolean) -> Unit
-    ) {
-        if (mode == Mode.DONE) return
-        // 2本指タップは最後の指が離れるまで待つ。指を置き直したら無効。
-        if (fingers == 1 && (mode == Mode.TWO || mode == Mode.RELEASING)) {
-            mode = Mode.RELEASING
-            return
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.handlePad(
+    settings: PadSettings,
+    click: () -> Unit,
+    rightClick: () -> Unit,
+    move: (Int, Int, Boolean) -> Unit,
+    wheel: (Int, Int, Boolean) -> Unit,
+    feedback: () -> Unit
+) = coroutineScope {
+    var inertia: Job? = null
+    var lastTap: Long? = null
+    var lastPosition = Offset.Zero
+    awaitEachGesture {
+        val down = awaitFirstDown()
+        inertia?.cancel()
+        down.consume()
+        val config = viewConfiguration
+        val doubleTap = lastTap?.let {
+            down.uptimeMillis - it in config.doubleTapMinTimeMillis..config.doubleTapTimeoutMillis &&
+                (down.position - lastPosition).getDistance() <= config.touchSlop * 3
+        } == true
+        lastTap = null
+        val pad = PadGesture(config.touchSlop, density, settings, doubleTap)
+        val origins = mutableMapOf(down.id to down.position)
+        var previousTime = down.uptimeMillis
+        var pressed = false
+        var lifted = false
+        var flingOnRelease = false
+        var twoFingerTime = down.uptimeMillis
+        val pointerMove: (Int, Int) -> Unit = { dx, dy ->
+            if (pad.dragging && !pressed) {
+                pressed = true
+                move(0, 0, true)
+                feedback()
+            }
+            move(dx, dy, pressed)
         }
-        if (mode == Mode.RELEASING || fingers > 2 || (fingers == 1 && mode != Mode.TAP && mode != Mode.MOVE)) {
-            mode = Mode.DONE
-            return
-        }
-        if (fingers == 1) {
-            x += dx * sensitivity
-            y += dy * sensitivity
-            if (mode == Mode.TAP && hypot(x, y) <= moveThreshold * sensitivity) return
-            mode = Mode.MOVE
-            val mx = x.toInt()
-            val my = y.toInt()
-            x -= mx
-            y -= my
-            if (mx != 0 || my != 0) move(mx, my)
-            return
-        }
-
-        // 2本目が触れた位置を基準にし、操作中は種類を固定する。
-        if (mode == Mode.TAP || mode == Mode.MOVE) {
-            if (mode == Mode.MOVE) cancelTap()
-            mode = Mode.TWO
-            x = 0f
-            y = 0f
-            return
-        }
-        x += dx
-        y += dy
-        span += spanChange
-        if (mode == Mode.TWO) {
-            val travel = hypot(x, y)
-            if (maxOf(travel, abs(span)) <= slop) return
-            mode = if (abs(span) > travel) Mode.ZOOM else Mode.SCROLL
-        }
-        if (mode == Mode.ZOOM) {
-            val steps = (span / zoomStep).toInt()
-            span -= steps * zoomStep
-            if (steps != 0) wheel(0, steps, true)
-        } else {
-            // 指と同じ向きにコンテンツを動かす。端数は次のイベントに持ち越す。
-            val horizontal = (-x / scrollStep).toInt()
-            val vertical = (y / scrollStep).toInt()
-            x += horizontal * scrollStep
-            y -= vertical * scrollStep
-            if (horizontal != 0 || vertical != 0) wheel(horizontal, vertical, false)
+        try {
+            while (true) {
+                val event = awaitPointerEvent()
+                val changes = event.changes
+                if (changes.any { it.isConsumed }) break
+                val now = changes.first().uptimeMillis
+                val elapsed = now - down.uptimeMillis
+                val fingers = changes.count { it.pressed }
+                if (pressed && fingers != 1 || fingers > 2 || lifted && fingers == 2) break
+                if (changes.any { !it.pressed }) lifted = true
+                var opposite = false
+                if (pad.canTap || pad.canRightTap || fingers == 2 && !pad.scrolling) {
+                    for (change in changes) {
+                        if (change.pressed && !change.previousPressed) {
+                            // 2本目が触れた時点を両指の基準にする。
+                            for (point in changes) origins[point.id] = point.position
+                        }
+                        val start = origins[change.id] ?: continue
+                        if ((change.position - start).getDistance() > config.touchSlop) pad.cancelTap()
+                    }
+                    if (fingers == 2) {
+                        val a = changes[0].position - (origins[changes[0].id] ?: break)
+                        val b = changes[1].position - (origins[changes[1].id] ?: break)
+                        opposite = a.x * b.x + a.y * b.y < 0f
+                    }
+                }
+                if (fingers == 0) {
+                    if (!changes.all { it.changedToUp() }) break
+                    if (origins.size == 1) {
+                        pad.update(1, 0f, 0f, 0f, pointerMove, wheel)
+                    }
+                    if (elapsed < config.longPressTimeoutMillis) {
+                        when {
+                            pad.canTap -> {
+                                click()
+                                feedback()
+                                lastTap = now
+                                lastPosition = down.position
+                            }
+                            pad.canRightTap -> {
+                                rightClick()
+                                feedback()
+                            }
+                        }
+                    }
+                    flingOnRelease = pad.scrolling && now - twoFingerTime < 80
+                    changes.forEach { it.consume() }
+                    break
+                }
+                if (pad.scrolling && fingers == 1) {
+                    changes.forEach { it.consume() }
+                    continue
+                }
+                if (fingers == 2) twoFingerTime = now
+                val pan = event.calculatePan()
+                val span = if (fingers == 2) {
+                    2 * (event.calculateCentroidSize(true) - event.calculateCentroidSize(false))
+                } else 0f
+                pad.update(fingers, pan.x, pan.y, span, pointerMove, wheel,
+                    now - previousTime, elapsed, opposite)
+                previousTime = now
+                changes.forEach { it.consume() }
+            }
+            if (flingOnRelease) {
+                inertia = launch {
+                    var last = withFrameNanos { it }
+                    while (true) {
+                        val frame = withFrameNanos { it }
+                        val ms = (frame - last) / 1_000_000f
+                        if (ms > 80 || !pad.fling(ms, wheel)) break
+                        last = frame
+                    }
+                }
+            }
+        } finally {
+            if (pressed) move(0, 0, false)
         }
     }
 }
