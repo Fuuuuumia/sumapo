@@ -73,6 +73,7 @@ object SumapoIcons {
     val Play = filled("M7 4.5v15l12-7.5z")
     val Pause = filled(roundRect(6f, 5f, 4f, 14f, 1f) + roundRect(14f, 5f, 4f, 14f, 1f))
     val Stop = filled(roundRect(5f, 5f, 14f, 14f, 2.5f))
+    val Reset = stroked("M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5", 2.4f)
 
     // メモ編集
     val Undo = stroked("M9 4L3 10L9 16M3 10H14C18 10 21 13 21 18V19", 2.2f)
