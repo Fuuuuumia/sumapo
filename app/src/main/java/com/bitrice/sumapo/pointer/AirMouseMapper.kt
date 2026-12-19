@@ -41,6 +41,8 @@ class AirMouseMapper(private val params: Params = Params()) {
     data class Params(
         // 平行移動を角度に換算する距離（m）。小さいほど平行移動がよく効く
         val armLength: Double = 0.35,
+        // 回転（手首のスナップ）の効き具合。平行移動とのつり合いを取る（1 で角度そのまま）
+        val rotationScale: Double = 0.5,
         // 平行移動を使うか
         val useTranslation: Boolean = true,
         // これより小さい加速度は無視する（m/s²）
@@ -101,10 +103,10 @@ class AirMouseMapper(private val params: Params = Params()) {
         val yawRate = wz                              // 上から見て反時計回り（左向き）が正
         val pitchRate = wx * rightX + wy * rightY     // 正面が上を向く向きが正
 
-        var dx = -yawRate * dtSec
-        var dy = -pitchRate * dtSec
+        var dx = -yawRate * dtSec * params.rotationScale
+        var dy = -pitchRate * dtSec * params.rotationScale
 
-        // 横に振ったら正面も一緒に回す
+        // 横に振ったら正面も一緒に回す（正面は実際の向きを追うので，倍率はかけない）
         rotateHeading(yawRate * dtSec)
 
         // 回転の速さ（ひねりも含む）。止めた直後もしばらく高いままにする

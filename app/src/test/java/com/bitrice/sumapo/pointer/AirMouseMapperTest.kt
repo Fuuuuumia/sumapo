@@ -53,7 +53,7 @@ class AirMouseMapperTest {
     @Test
     fun `どの持ち方でも真横に振ると真横に動く`() {
         grips.forEach { (name, r) ->
-            val mapper = AirMouseMapper(AirMouseMapper.Params(useTranslation = false))
+            val mapper = AirMouseMapper(AirMouseMapper.Params(useTranslation = false, rotationScale = 1.0))
             // 上から見て時計回り（右向き）に 1 rad/s
             val gyro = toDevice(r, 0.0, 0.0, -1.0)
             val a = mapper.update(r.toFloats(), gyro, null, dt)
@@ -65,7 +65,7 @@ class AirMouseMapperTest {
     @Test
     fun `どの持ち方でも上に振ると真上に動く`() {
         grips.forEach { (name, r) ->
-            val mapper = AirMouseMapper(AirMouseMapper.Params(useTranslation = false))
+            val mapper = AirMouseMapper(AirMouseMapper.Params(useTranslation = false, rotationScale = 1.0))
             // 右向きの水平軸（地面の +X）まわりに 1 rad/s ＝ 正面が上を向く
             val gyro = toDevice(r, 1.0, 0.0, 0.0)
             val a = mapper.update(r.toFloats(), gyro, null, dt)
@@ -75,9 +75,24 @@ class AirMouseMapperTest {
     }
 
     @Test
+    fun `回転の倍率は回転にだけ効き，平行移動には効かない`() {
+        val r = mul(rotX(45.0), rotZ(45.0))
+        val half = AirMouseMapper(AirMouseMapper.Params(useTranslation = false, rotationScale = 0.5))
+        val a = half.update(r.toFloats(), toDevice(r, 0.0, 0.0, -1.0), null, dt)
+        assertEquals(dt * 0.5, a.dx, 1e-6)
+
+        fun slideTotal(scale: Double): Double {
+            val mapper = AirMouseMapper(AirMouseMapper.Params(rotationScale = scale))
+            return profile(2.0, 0.3, axis = 0)
+                .sumOf { (x, y, z) -> mapper.update(r.toFloats(), floatArrayOf(0f, 0f, 0f), toDevice(r, x, y, z), dt).dx }
+        }
+        assertEquals(slideTotal(1.0), slideTotal(0.5), 1e-12)
+    }
+
+    @Test
     fun `正面を軸にひねってもカーソルは動かない`() {
         grips.filterKeys { it != "画面を上に向けて水平" }.forEach { (name, r) ->
-            val mapper = AirMouseMapper(AirMouseMapper.Params(useTranslation = false))
+            val mapper = AirMouseMapper(AirMouseMapper.Params(useTranslation = false, rotationScale = 1.0))
             val gyro = toDevice(r, 0.0, 1.0, 0.0)
             val a = mapper.update(r.toFloats(), gyro, null, dt)
             assertEquals(name, 0.0, a.dx, 1e-6)
@@ -88,7 +103,7 @@ class AirMouseMapperTest {
     @Test
     fun `横に大きく振ったあとも，上下の軸は新しい正面に合わせて回る`() {
         val r = rotX(45.0)
-        val mapper = AirMouseMapper(AirMouseMapper.Params(useTranslation = false))
+        val mapper = AirMouseMapper(AirMouseMapper.Params(useTranslation = false, rotationScale = 1.0))
         // 左へ 90 度振る（人が左を向く）
         repeat(100) { mapper.update(r.toFloats(), toDevice(r, 0.0, 0.0, PI / 2 / (100 * dt)), null, dt) }
         // 新しい正面は地面の -X。その右向きは +Y なので，+Y まわりの回転が「上へ振る」になる
