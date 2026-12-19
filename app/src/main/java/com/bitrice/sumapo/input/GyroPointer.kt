@@ -9,6 +9,7 @@ import android.os.HandlerThread
 import android.util.Log
 import com.bitrice.sumapo.pointer.AirMouseMapper
 import com.bitrice.sumapo.pointer.PointerMotionFilter
+import kotlin.math.roundToInt
 
 // ボタンを押している間だけ，スマホの動きでカーソルを動かす
 //
@@ -37,13 +38,21 @@ class GyroPointer(
     private var hasLinearAccel = false
     private var lastGyroNs = 0L
 
-    // まだ送っていない移動量と，最後に送った時刻
-    private var pendingX = 0
-    private var pendingY = 0
+    // まだ送っていない移動量（速度の倍率をかけたあと．端数も持つ）と，最後に送った時刻
+    private var pendingX = 0.0
+    private var pendingY = 0.0
     private var lastSendNs = 0L
 
     @Volatile
     private var active = false
+
+    // ポインターの速度（設定画面で変える倍率）。1 で調整した値そのまま
+    @Volatile
+    private var speed = 1.0
+
+    fun setSpeed(value: Float) {
+        speed = value.toDouble()
+    }
 
     private val listener = object : SensorEventListener {
         override fun onSensorChanged(event: SensorEvent) {
@@ -74,17 +83,21 @@ class GyroPointer(
 
         val angles = mapper.update(rotation, event.values, if (hasLinearAccel) linearAccel else null, dtSec)
         val delta = filter.update(angles.dx, angles.dy, dtSec)
-        pendingX += delta.dx
-        pendingY += delta.dy
+        // 処理した移動量に，送る直前で速度の倍率をかける（手ぶれ除去や加速の調整はそのまま）
+        pendingX += delta.dx * speed
+        pendingY += delta.dy * speed
 
         // Bluetooth が届けられる回数より多く送ると待ち行列が伸びて遅れるので，一定間隔にまとめて送る
         if (event.timestamp - lastSendNs < SEND_INTERVAL_NS) return
-        if (pendingX == 0 && pendingY == 0) return
+        val sendX = pendingX.roundToInt()
+        val sendY = pendingY.roundToInt()
+        if (sendX == 0 && sendY == 0) return
         lastSendNs = event.timestamp
-        Log.d("POINTER", "send ($pendingX, $pendingY)")
-        onMove(pendingX, pendingY)
-        pendingX = 0
-        pendingY = 0
+        Log.d("POINTER", "send ($sendX, $sendY)")
+        onMove(sendX, sendY)
+        // 1カウント未満の端数は次に回す（遅くしても細かい動きが消えない）
+        pendingX -= sendX
+        pendingY -= sendY
     }
 
     // ボタンを押した（true）・離した（false）。メインスレッドから呼ぶ
@@ -108,8 +121,8 @@ class GyroPointer(
             mapper.reset()
             filter.reset()
             lastGyroNs = 0L
-            pendingX = 0
-            pendingY = 0
+            pendingX = 0.0
+            pendingY = 0.0
             lastSendNs = 0L
             hasLinearAccel = false
             if (orientation == null) {

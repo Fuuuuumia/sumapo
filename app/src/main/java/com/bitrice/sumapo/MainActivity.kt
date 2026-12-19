@@ -273,6 +273,7 @@ class MainActivity : ComponentActivity() {
                         onMouseMove = service::sendMouseMove,
                         onWheel = service::sendWheel,
                         onPointerHold = gyroPointer::setActive,
+                        onPointerSpeedChange = gyroPointer::setSpeed,
                     )
                 }
             }

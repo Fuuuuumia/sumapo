@@ -50,6 +50,8 @@ internal fun SettingsMenu(
     modifier: Modifier = Modifier,
     pointerPosition: PointerPosition = PointerPosition.RIGHT,
     onPointerPositionChange: (PointerPosition) -> Unit = {},
+    pointerSpeed: Float = 1f,
+    onPointerSpeedChange: (Float) -> Unit = {},
     hidePointerInCursorMode: Boolean = true,
     onHidePointerChange: (Boolean) -> Unit = {},
 ) {
@@ -69,13 +71,18 @@ internal fun SettingsMenu(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
         )
         Box(Modifier.fillMaxWidth().height(1.dp).background(SumapoColors.White12))
-        PointerSection(pointerPosition, onPointerPositionChange)
+        PointerSection(pointerPosition, onPointerPositionChange, pointerSpeed, onPointerSpeedChange)
         TrackpadSection(padSettings, onPadChange, hidePointerInCursorMode, onHidePointerChange)
     }
 }
 
 @Composable
-private fun PointerSection(position: PointerPosition, onChange: (PointerPosition) -> Unit) {
+private fun PointerSection(
+    position: PointerPosition,
+    onChange: (PointerPosition) -> Unit,
+    speed: Float,
+    onSpeedChange: (Float) -> Unit,
+) {
     Row(
         Modifier.padding(10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -107,6 +114,15 @@ private fun PointerSection(position: PointerPosition, onChange: (PointerPosition
             }
         }
     }
+    Box(Modifier.height(8.dp))
+    // ボタンを押してスマホを振ったときのカーソルの速さ（20%〜300%，10%刻み）
+    PercentSlider(
+        label = "ポインター速度",
+        value = speed,
+        onChange = onSpeedChange,
+        range = 0.2f..3f,
+        steps = 27,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -118,8 +134,6 @@ private fun TrackpadSection(
     onFullScreenChange: (Boolean) -> Unit,
 ) {
     val view = LocalView.current
-    val percent = "${(settings.sensitivity * 100).roundToInt()}%"
-    val sensitivityRange = 0.1f..2f
     Row(
         Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -128,41 +142,61 @@ private fun TrackpadSection(
         Icon(SumapoIcons.Cursor, null, Modifier.size(18.dp), tint = SumapoColors.Accent)
         Text("カーソル", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
+    PercentSlider(
+        label = "カーソル感度",
+        value = settings.sensitivity,
+        onChange = { onChange(settings.copy(sensitivity = it)) },
+        range = 0.1f..2f,
+        steps = 18,
+    )
+    PadToggle("常に全画面", fullScreen, onFullScreenChange)
+    PadToggle("ナチュラルスクロール", settings.natural) { onChange(settings.copy(natural = it)) }
+    PadToggle("クリック時の振動", settings.haptics) {
+        onChange(settings.copy(haptics = it))
+        if (it) view.performPadClickFeedback()
+    }
+}
+
+// 倍率をパーセントで表示するスライダー（カーソル感度・ポインター速度で共通）
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PercentSlider(
+    label: String,
+    value: Float,
+    onChange: (Float) -> Unit,
+    range: ClosedFloatingPointRange<Float>,
+    steps: Int,
+) {
+    val percent = "${(value * 100).roundToInt()}%"
     Column(
         Modifier.background(SumapoColors.White10, RoundedCornerShape(12.dp))
             .padding(start = 12.dp, end = 12.dp, top = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("カーソル感度", Modifier.weight(1f), color = SumapoColors.TextPrimary, fontSize = 14.sp)
+            Text(label, Modifier.weight(1f), color = SumapoColors.TextPrimary, fontSize = 14.sp)
             Text(percent, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.background(SumapoColors.White12, RoundedCornerShape(6.dp))
                     .padding(horizontal = 7.dp, vertical = 3.dp))
         }
         Slider(
-            value = settings.sensitivity,
-            onValueChange = { onChange(settings.copy(sensitivity = it)) },
-            valueRange = sensitivityRange,
-            steps = 18,
+            value = value,
+            onValueChange = onChange,
+            valueRange = range,
+            steps = steps,
             modifier = Modifier.semantics {
-                contentDescription = "カーソル感度"
+                contentDescription = label
                 stateDescription = percent
             },
             thumb = {
                 Box(Modifier.size(22.dp).background(Color.White, CircleShape))
             },
             track = {
-                val fraction = (settings.sensitivity - sensitivityRange.start) / (sensitivityRange.endInclusive - sensitivityRange.start)
+                val fraction = (value - range.start) / (range.endInclusive - range.start)
                 Box(Modifier.fillMaxWidth().height(6.dp).background(SumapoColors.White18, CircleShape)) {
                     Box(Modifier.fillMaxWidth(fraction).height(6.dp).background(SumapoColors.Accent, CircleShape))
                 }
             },
         )
-    }
-    PadToggle("常に全画面", fullScreen, onFullScreenChange)
-    PadToggle("ナチュラルスクロール", settings.natural) { onChange(settings.copy(natural = it)) }
-    PadToggle("クリック時の振動", settings.haptics) {
-        onChange(settings.copy(haptics = it))
-        if (it) view.performPadClickFeedback()
     }
 }
 

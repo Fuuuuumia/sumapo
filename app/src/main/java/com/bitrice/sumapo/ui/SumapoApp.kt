@@ -36,6 +36,8 @@ fun SumapoApp(
     onWheel: (Int, Int, Boolean) -> Unit,
     // ポインター召喚ボタンを押した（true）・離した（false）
     onPointerHold: (Boolean) -> Unit = {},
+    // ポインター速度（設定画面の倍率）が決まった・変わった
+    onPointerSpeedChange: (Float) -> Unit = {},
 ) {
     val context = LocalContext.current
     val connected = connectionState is HidConnectionState.Connected
@@ -49,6 +51,8 @@ fun SumapoApp(
     // レーザーを出している間（ボタンを押している間）だけ，ジャイロでカーソルを動かす
     // 未接続・ソフトの切り替え・接続が切れたときも pointerActive が false になるので，ここに合わせれば止まる
     LaunchedEffect(state.pointerActive) { onPointerHold(state.pointerActive) }
+    // 保存してあるポインター速度を起動時に反映し，設定画面で変えたらすぐ反映する
+    LaunchedEffect(padPreferences.pointerSpeed) { onPointerSpeedChange(padPreferences.pointerSpeed) }
     BackHandler(enabled = state.canGoBack) { state.goBack() }
 
     val onEvent: (UiEvent) -> Unit = { event ->
@@ -101,6 +105,8 @@ fun SumapoApp(
                         onPadChange = padPreferences::save,
                         pointerPosition = padPreferences.pointerPosition,
                         onPointerPositionChange = padPreferences::savePointerPosition,
+                        pointerSpeed = padPreferences.pointerSpeed,
+                        onPointerSpeedChange = padPreferences::savePointerSpeed,
                         hidePointerInCursorMode = padPreferences.hidePointerInCursorMode,
                         onHidePointerChange = padPreferences::saveHidePointerInCursorMode,
                         modifier = modifier,

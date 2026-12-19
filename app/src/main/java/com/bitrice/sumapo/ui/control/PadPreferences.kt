@@ -26,6 +26,15 @@ internal class PadPreferences(private val store: SharedPreferences) {
         store.edit().putString("pointerPosition", position.name).apply()
     }
 
+    // ポインター召喚ボタンでスマホを振ったときのカーソルの速度（倍率）
+    var pointerSpeed by mutableStateOf(store.getFloat("pointerSpeed", 1f))
+        private set
+
+    fun savePointerSpeed(speed: Float) {
+        pointerSpeed = speed
+        store.edit().putFloat("pointerSpeed", speed).apply()
+    }
+
     var hidePointerInCursorMode by mutableStateOf(store.getBoolean("hidePointerInCursorMode", true))
         private set
 
