@@ -119,7 +119,7 @@ class SumapoAppState(openHostMenu: Boolean) {
                     cursorMode = !cursorMode
                     panelTab = null
                 } else {
-                    panelTab = event.tab.takeIf { it != panelTab && it !in app.disabledTabs() }
+                    panelTab = event.tab.takeIf { it != panelTab && app.panelActions(it).isNotEmpty() }
                 }
             }
             is UiEvent.PanelItemClick -> {
@@ -213,7 +213,9 @@ class SumapoAppState(openHostMenu: Boolean) {
                         selection = TextRange(saved[3] as Int, saved[4] as Int),
                     )
                     requestedPage = saved[5] as Int
-                    panelTab = PresenterTab.entries.find { it.opensPanel && it.name == saved[6] }
+                    panelTab = PresenterTab.entries.find {
+                        it.name == saved[6] && app.panelActions(it).isNotEmpty()
+                    }
                     cursorMode = saved.getOrNull(8) as? Boolean ?: (saved[6] == PresenterTab.CURSOR.name)
                     val active = (saved[7] as String).split(",")
                     activeActions = SlideAction.entries.filter { it.name in active }.toSet()

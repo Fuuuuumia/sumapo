@@ -38,7 +38,7 @@ data class PresenterUiState(
     val cursorMode: Boolean = selectedTab == PresenterTab.CURSOR,
     // 選択中のソフトでは使えないタブ
     val disabledTabs: Set<PresenterTab> = emptySet(),
-    // 開いているパネル（画面／タイマー／演出のタブを選んでいるとき）
+    // 開いているショートカットパネル
     val panel: PanelState? = null,
 )
 
@@ -128,13 +128,13 @@ fun PresenterScreen(
                     .matchParentSize()
                     .background(SumapoColors.Scrim),
             )
-            val tabs = PresenterTab.entries
+            val tabs = state.app.tabs
             ShortcutPanel(
                 state = panel,
                 onItemClick = { onEvent(UiEvent.PanelItemClick(it)) },
                 // 端のタブにつながるときは，その側の角を丸めない
-                squareBottomStart = state.selectedTab == tabs.first(),
-                squareBottomEnd = state.selectedTab == tabs.last(),
+                squareBottomStart = state.selectedTab == tabs.first().id,
+                squareBottomEnd = state.selectedTab == tabs.last().id,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
@@ -145,6 +145,7 @@ fun PresenterScreen(
 
         // 下部タブ
         BottomTabBar(
+            app = state.app,
             selected = state.selectedTab,
             cursorMode = cursorMode,
             disabled = state.disabledTabs,

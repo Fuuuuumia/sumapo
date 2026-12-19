@@ -17,6 +17,8 @@ object SumapoIcons {
     val Cursor = filled("M5.5 2.8l13.6 7.4c.6.3.5 1.2-.2 1.4l-5.4 1.5-3 4.9c-.4.6-1.3.5-1.5-.2L4.3 3.9c-.2-.8.5-1.4 1.2-1.1z")
     val Screen = filled(roundRect(2f, 3.5f, 20f, 13.5f, 2.5f) + roundRect(7f, 19f, 10f, 2.2f, 1.1f))
 
+    val Slides = stroked("M3 8v11h14M7 5h14v11H7zM10 9h8M10 12h5", 2f)
+
     // 針の部分は塗りを抜いて，背景色が透けるようにする
     val Timer = filled(
         roundRect(9f, 1.5f, 6f, 2.6f, 1.3f) +

@@ -67,6 +67,23 @@ class SumapoAppStateTest {
     }
 
     @Test
+    fun `スライド移動は表示項目に対応したキーを送る`() {
+        for (app in listOf(SlideApp.POWERPOINT, SlideApp.GOOGLE_SLIDES)) {
+            send(UiEvent.SelectApp(app))
+            for (key in listOf(KeyCode.HOME, KeyCode.END)) {
+                send(UiEvent.TabClick(PresenterTab.SLIDES))
+                val index = ui.panel!!.items.indexOfFirst {
+                    it.keyHint == if (key == KeyCode.HOME) "Home" else "End"
+                }
+                send(UiEvent.PanelItemClick(index))
+                assertEquals(listOf(KeyStroke(key)), sent)
+                assertNull(ui.panel)
+                sent.clear()
+            }
+        }
+    }
+
+    @Test
     fun `ポインターは押している間だけ出す`() {
         send(UiEvent.SelectApp(SlideApp.POWERPOINT), UiEvent.PointerPress(true))
         assertTrue(ui.pointerActive)
