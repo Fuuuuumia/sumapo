@@ -40,7 +40,7 @@ import android.widget.Toast
 import com.bitrice.sumapo.hid.HidReportDescriptor
 import com.bitrice.sumapo.hid.HidReports
 import com.bitrice.sumapo.data.AutoConnectStore
-
+import com.bitrice.sumapo.hid.KeyStroke
 
 //Serviceクラスを継承するHidServiceクラス
 class HidService : Service() {
@@ -254,12 +254,12 @@ class HidService : Service() {
         }
     }
 
-    fun sendKey(keycode: Int) = enqueueInput { hid, host ->
+    fun sendKey(stroke: KeyStroke) = enqueueInput { hid, host ->
         //キー押下レポートを送信
         hid.sendReport(
             host,
             HidReportDescriptor.ID_KEYBOARD,
-            HidReports.keyPress(keycode)
+            HidReports.keyPress(stroke)
         )
         //キー解放レポートを送信
         hid.sendReport(

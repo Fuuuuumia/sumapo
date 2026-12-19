@@ -1,0 +1,37 @@
+package com.bitrice.sumapo.slide
+
+enum class SlideAction(val label: String) {
+    // ページ移動
+    NEXT("次へ"),
+    PREV("前へ"),
+    FIRST("最初へ"),
+    LAST("最後へ"),
+
+    // ポインター
+    LASER("レーザー"),
+
+    // 画面
+    BLACK_SCREEN("画面を黒くする"),
+    WHITE_SCREEN("画面を白くする"),
+
+    // タイマー（Canva 標準のタイマー）
+    TIMER_1("1 分"),
+    TIMER_2("2 分"),
+    TIMER_3("3 分"),
+    TIMER_4("4 分"),
+    TIMER_5("5 分"),
+    TIMER_6("6 分"),
+    TIMER_7("7 分"),
+    TIMER_8("8 分"),
+    TIMER_9("9 分"),
+
+    // 演出（Canva のマジックショートカット）
+    BLUR("ぼかし"),
+    CONFETTI("紙吹雪"),
+    DRUMROLL("ドラムロール"),
+    BUBBLES("バブル"),
+    QUIET("クワイエット"),
+    CURTAIN_CALL("カーテンコール"),
+    MIC_DROP("マイクドロップ"),
+
+}

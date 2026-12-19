@@ -1,10 +1,12 @@
 package com.bitrice.sumapo.hid
 
+
+
 object HidReports {
 
     //キー押下時のレポートを生成
-    fun keyPress(keycode: Int): ByteArray =
-        byteArrayOf(0, 0, keycode.toByte(), 0,0,0,0,0)
+    fun keyPress(stroke: KeyStroke): ByteArray =
+        byteArrayOf(stroke.modifiers.toByte(), 0, stroke.keyCode.toByte(), 0,0,0,0,0)
 
     //キー解放時のレポートを生成
     fun keyRelease(): ByteArray = ByteArray(8)

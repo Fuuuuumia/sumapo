@@ -6,11 +6,16 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroidSize
 import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.bitrice.sumapo.ui.theme.SumapoColors
+import com.bitrice.sumapo.ui.theme.glass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -26,8 +31,10 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 @Composable
-fun Trackpad(
+internal fun Trackpad(
     modifier: Modifier = Modifier,
+    settings: PadSettings = PadSettings(),
+    enabled: Boolean = true,
     onClick: () -> Unit = {},
     onRightClick: () -> Unit = {},
     onMouseMove: (Int, Int, Boolean) -> Unit = { _, _, _ -> },
@@ -38,23 +45,37 @@ fun Trackpad(
     val move by rememberUpdatedState(onMouseMove)
     val wheel by rememberUpdatedState(onWheel)
     val view = LocalView.current
-    val preferences = rememberPadPreferences()
-    val settings = preferences.settings
     fun feedback() {
         if (settings.haptics) view.performPadClickFeedback()
     }
 
-    Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceVariant) {
-        Box(contentAlignment = Alignment.Center) {
-            Box(
-                Modifier.matchParentSize().pointerInput(settings, preferences.open) {
-                    if (preferences.open) return@pointerInput
-                    handlePad(settings, { click() }, { rightClick() },
-                        { x, y, held -> move(x, y, held) }, { h, v, zoom -> wheel(h, v, zoom) }, ::feedback)
-                }
-            )
-            Text("トラックパッド", style = MaterialTheme.typography.labelLarge)
-            PadSettingsButton(preferences, Modifier.align(Alignment.TopEnd))
+    val shape = RoundedCornerShape(28.dp)
+    Box(
+        modifier = modifier
+            .glass(shape = shape, fill = SumapoColors.White04)
+            .clip(shape)
+            .semantics { contentDescription = "トラックパッド" }
+            .pointerInput(settings, enabled) {
+                if (!enabled) return@pointerInput
+                handlePad(
+                    settings = settings,
+                    click = { click() },
+                    rightClick = { rightClick() },
+                    move = { x, y, held -> move(x, y, held) },
+                    wheel = { h, v, zoom -> wheel(h, v, zoom) },
+                    feedback = ::feedback,
+                )
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(28.dp)) {
+            for (x in -1..1) for (y in -1..1) {
+                drawCircle(
+                    SumapoColors.White25,
+                    radius = 1.5.dp.toPx(),
+                    center = center + Offset(x * 8.dp.toPx(), y * 8.dp.toPx()),
+                )
+            }
         }
     }
 }

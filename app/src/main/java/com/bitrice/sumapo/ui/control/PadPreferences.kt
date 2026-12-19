@@ -9,6 +9,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import com.bitrice.sumapo.ui.theme.SumapoColors
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -26,7 +29,6 @@ import androidx.compose.ui.semantics.Role
 import kotlin.math.roundToInt
 
 internal class PadPreferences(private val store: SharedPreferences) {
-    var open by mutableStateOf(false)
     var settings by mutableStateOf(
         PadSettings(
             sensitivity = store.getFloat("sensitivity", 1f),
@@ -43,7 +45,6 @@ internal class PadPreferences(private val store: SharedPreferences) {
             .putBoolean("natural", value.natural)
             .putBoolean("haptics", value.haptics)
             .apply()
-        open = false
     }
 }
 
@@ -56,19 +57,27 @@ internal fun rememberPadPreferences(): PadPreferences {
 }
 
 @Composable
-internal fun PadSettingsButton(preferences: PadPreferences, modifier: Modifier) {
-    TextButton(onClick = { preferences.open = true }, modifier = modifier) {
-        Text("設定")
+internal fun PadSettingsDialog(preferences: PadPreferences, onDismiss: () -> Unit) {
+    MaterialTheme(colorScheme = darkColorScheme(
+        primary = SumapoColors.Accent,
+        surface = SumapoColors.Panel,
+        onSurface = SumapoColors.TextPrimary,
+    )) {
+        SettingsContent(preferences, onDismiss)
     }
-    if (!preferences.open) return
+}
+
+@Composable
+private fun SettingsContent(preferences: PadPreferences, onDismiss: () -> Unit) {
     var draft by remember { mutableStateOf(preferences.settings) }
     AlertDialog(
-        onDismissRequest = { preferences.open = false },
+        onDismissRequest = onDismiss,
+        containerColor = SumapoColors.Panel,
         title = { Text("トラックパッド設定") },
         text = {
             val view = LocalView.current
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("ポインター感度 ${(draft.sensitivity * 100).roundToInt()}%")
+                Text("カーソル感度 ${(draft.sensitivity * 100).roundToInt()}%")
                 Slider(
                     value = draft.sensitivity,
                     onValueChange = { draft = draft.copy(sensitivity = it) },
@@ -83,8 +92,13 @@ internal fun PadSettingsButton(preferences: PadPreferences, modifier: Modifier) 
                 Text("ドラッグするには、ダブルタップの2回目で指を離さずに動かします。")
             }
         },
-        confirmButton = { TextButton(onClick = { preferences.save(draft) }) { Text("保存") } },
-        dismissButton = { TextButton(onClick = { preferences.open = false }) { Text("キャンセル") } }
+        confirmButton = {
+            TextButton(onClick = {
+                preferences.save(draft)
+                onDismiss()
+            }) { Text("保存") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("キャンセル") } }
     )
 }
 

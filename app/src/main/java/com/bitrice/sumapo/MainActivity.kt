@@ -12,26 +12,15 @@ import android.bluetooth.BluetoothManager
 import androidx.core.content.ContextCompat
 
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +32,8 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.content.ComponentName
 import android.content.Context
+
+import android.graphics.Color
 
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -57,11 +48,10 @@ import android.util.Log
 import com.bitrice.sumapo.input.VolumeKeyHandler
 import com.bitrice.sumapo.ui.theme.SumapoTheme
 import com.bitrice.sumapo.service.HidService
-import com.bitrice.sumapo.hid.Keycode
+import com.bitrice.sumapo.hid.KeyCode
 import com.bitrice.sumapo.input.GyroListener
-import com.bitrice.sumapo.ui.HostListScreen
-
-import com.bitrice.sumapo.ui.control.Trackpad
+import com.bitrice.sumapo.hid.KeyStroke
+import com.bitrice.sumapo.ui.SumapoApp
 
 class MainActivity : ComponentActivity() {
 
@@ -247,8 +237,8 @@ class MainActivity : ComponentActivity() {
 
     //キー押下時の挙動を登録
     private val volumeKeyHandler = VolumeKeyHandler(
-        onNext = { hidService?.sendKey(Keycode.PAGE_DOWN) },
-        onPrev = { hidService?.sendKey(Keycode.PAGE_UP) },
+        onNext = { hidService?.sendKey(KeyStroke(KeyCode.PAGE_DOWN)) },
+        onPrev = { hidService?.sendKey(KeyStroke(KeyCode.PAGE_UP)) },
     )
 
     //キー押下をVolumekeyHandlerに転送
@@ -258,76 +248,40 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        enableEdgeToEdge()
+        // 画面はいつも暗い配色なので，ステータスバーなどの文字は明るくする
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
         setContent {
-            SumapoTheme {
-                var padOpen by rememberSaveable { mutableStateOf(false) }
-                Scaffold(
-                    modifier = Modifier.fillMaxSize(),
-                    bottomBar = {
-                        Button(
-                            onClick = { padOpen = !padOpen },
-                            enabled = hidService != null || padOpen,
-                            modifier = Modifier
-                                .navigationBarsPadding()
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
-                        ) {
-                            Text(if (padOpen) "トラックパッドを閉じる" else "トラックパッドを開く")
-                        }
+            SumapoTheme(darkTheme = true) {
+                val service = hidService
+                if (service == null) {
+                    Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                        Text("起動中⋯", modifier = Modifier.padding(innerPadding))
                     }
-                ) { innerPadding ->
-                    val service = hidService
-                    if (service == null){
-                        Text("起動中⋯",modifier = Modifier.padding(innerPadding))
-                    }  else {
-                        val state by service.connectionState.collectAsState()
-                        val hosts = remember(state) {
-                            service.hostCandidates()
-                        }
-                        val autoAddress by service.autoConnectAddress.collectAsState()
-                        Box(Modifier.fillMaxSize().padding(innerPadding)) {
-                            HostListScreen(
-                                hosts = hosts,
-                                state = state,
-                                autoConnectAddress = autoAddress,
-                                onToggleAutoConnect = {
-                                    device->
-                                        service.setAutoConnect(
-                                            if(device.address == autoAddress){
-                                                null
-                                            } else {
-                                                device
-                                            }
-                                        )
-
-                                },
-                                onSelect = {
-                                    service.connectTo(it)
-                                },
-                                onPairRequest = {
-                                    requestPairing()
-                                },
-                                modifier = Modifier.fillMaxSize(),
+                } else {
+                    val state by service.connectionState.collectAsState()
+                    val autoAddress by service.autoConnectAddress.collectAsState()
+                    SumapoApp(
+                        connectionState = state,
+                        hostCandidates = service::hostCandidates,
+                        autoConnectAddress = autoAddress,
+                        onToggleAutoConnect = { device ->
+                            service.setAutoConnect(
+                                if (device.address == autoAddress) null else device
                             )
-                            AnimatedVisibility(
-                                visible = padOpen,
-                                enter = slideInVertically { it },
-                                exit = slideOutVertically { it }
-                            ) {
-                                Trackpad(
-                                    modifier = Modifier.fillMaxSize().padding(top = 12.dp),
-                                    onClick = service::sendLeftClick,
-                                    onRightClick = service::sendRightClick,
-                                    onMouseMove = service::sendMouseMove,
-                                    onWheel = service::sendWheel
-                                )
-                            }
-                        }
-                    }
+                        },
+                        onConnect = service::connectTo,
+                        onPairRequest = { requestPairing() },
+                        onSendKey = service::sendKey,
+                        onClick = service::sendLeftClick,
+                        onRightClick = service::sendRightClick,
+                        onMouseMove = service::sendMouseMove,
+                        onWheel = service::sendWheel,
+                    )
                 }
             }
-
         }
         ensurePermissions()
     }
@@ -376,13 +330,5 @@ class MainActivity : ComponentActivity() {
             )
         }
         super.onDestroy()
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun TrackpadPreview() {
-    SumapoTheme {
-        Trackpad(modifier = Modifier.fillMaxSize())
     }
 }
