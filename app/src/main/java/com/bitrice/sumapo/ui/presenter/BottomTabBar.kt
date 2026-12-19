@@ -50,6 +50,7 @@ fun BottomTabBar(
     disabled: Set<PresenterTab>,
     panelOpen: Boolean,
     onSelect: (PresenterTab) -> Unit,
+    cursorMode: Boolean = selected == PresenterTab.CURSOR,
     modifier: Modifier = Modifier,
 ) {
     val tabs = PresenterTab.entries
@@ -61,7 +62,7 @@ fun BottomTabBar(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         tabs.forEachIndexed { index, tab ->
-            val isSelected = tab == selected
+            val isSelected = tab == selected || (tab == PresenterTab.CURSOR && cursorMode)
             TabItem(
                 tab = tab,
                 selected = isSelected,

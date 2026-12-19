@@ -33,6 +33,30 @@ class SumapoAppStateTest {
         assertTrue(sent.isEmpty())
     }
 
+    @Test
+    fun cursorStaysOnAcrossPanelChangesAndDismissals() {
+        val cursor = UiEvent.TabClick(PresenterTab.CURSOR)
+        val screen = UiEvent.TabClick(PresenterTab.SCREEN)
+        send(cursor, screen)
+        assertTrue(ui.cursorMode)
+        assertEquals(PresenterTab.SCREEN, ui.selectedTab)
+        send(UiEvent.TabClick(PresenterTab.TIMER), UiEvent.DismissPanel)
+        assertEquals(PresenterTab.CURSOR, ui.selectedTab)
+        send(screen, screen)
+        assertEquals(PresenterTab.CURSOR, ui.selectedTab)
+        send(screen)
+        state.goBack()
+        assertTrue(ui.cursorMode)
+        assertNull(ui.panel)
+        send(screen, UiEvent.PanelItemClick(0))
+        assertEquals(PresenterTab.CURSOR, ui.selectedTab)
+        assertTrue(ui.cursorMode)
+        assertNull(ui.panel)
+        send(cursor)
+        assertFalse(ui.cursorMode)
+        assertNull(ui.selectedTab)
+    }
+
     private val state = SumapoAppState(hostListOpen = false)
     private val sent = mutableListOf<KeyStroke>()
     private var notConnectedCount = 0
@@ -134,7 +158,7 @@ class SumapoAppStateTest {
     @Test
     fun `保存して復元できる`() {
         state.memo = TextFieldValue("# a\n# b")
-        send(UiEvent.SelectApp(SlideApp.CANVA), UiEvent.NextMemoPage)
+        send(UiEvent.SelectApp(SlideApp.CANVA), UiEvent.NextMemoPage, UiEvent.TabClick(PresenterTab.CURSOR))
         send(UiEvent.TabClick(PresenterTab.EFFECT), UiEvent.PanelItemClick(0), UiEvent.TabClick(PresenterTab.EFFECT))
 
         val saved = with(SumapoAppState.Saver) { SaverScope { true }.save(state) }!!

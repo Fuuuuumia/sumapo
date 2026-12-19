@@ -99,24 +99,27 @@ fun SumapoApp(
             settingsMenu = settingsMenu,
         )
 
-        else -> PresenterScreen(
-            state = state.presenterUiState(connection).copy(
+        else -> {
+            val presenter = state.presenterUiState(connection).copy(
                 pointerPosition = padPreferences.pointerPosition,
-            ),
-            onEvent = onEvent,
-            settingsMenu = settingsMenu,
-            stopwatch = stopwatch,
-            cursorPad = { modifier ->
-                Trackpad(
-                    modifier = modifier,
-                    settings = padPreferences.settings,
-                    enabled = state.openMenu == null,
-                    onClick = onClick,
-                    onRightClick = onRightClick,
-                    onMouseMove = onMouseMove,
-                    onWheel = onWheel,
-                )
-            },
-        )
+            )
+            PresenterScreen(
+                state = presenter,
+                onEvent = onEvent,
+                settingsMenu = settingsMenu,
+                stopwatch = stopwatch,
+                cursorPad = { modifier ->
+                    Trackpad(
+                        modifier = modifier,
+                        settings = padPreferences.settings,
+                        enabled = presenter.openMenu == null && presenter.panel == null,
+                        onClick = onClick,
+                        onRightClick = onRightClick,
+                        onMouseMove = onMouseMove,
+                        onWheel = onWheel,
+                    )
+                },
+            )
+        }
     }
 }

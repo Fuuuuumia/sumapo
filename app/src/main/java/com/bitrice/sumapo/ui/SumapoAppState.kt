@@ -52,7 +52,8 @@ class SumapoAppState(hostListOpen: Boolean) {
     // 編集でページが減っても範囲からはみ出さないようにする
     private val memoPageIndex get() = requestedPage.coerceIn(0, memoPages.lastIndex.coerceAtLeast(0))
 
-    private var selectedTab by mutableStateOf<PresenterTab?>(null)
+    private var cursorMode by mutableStateOf(false)
+    private var panelTab by mutableStateOf<PresenterTab?>(null)
     private var pointerActive by mutableStateOf(false)
 
     // オンにしている操作（ぼかしなど）。PC 側の状態は分からないので，送ったキーから推測している
@@ -66,9 +67,10 @@ class SumapoAppState(hostListOpen: Boolean) {
         memoPageIndex = memoPageIndex,
         pointerEnabled = SlideAction.LASER in app.shortcuts,
         pointerActive = pointerActive,
-        selectedTab = selectedTab,
+        selectedTab = panelTab ?: PresenterTab.CURSOR.takeIf { cursorMode },
+        cursorMode = cursorMode,
         disabledTabs = app.disabledTabs(),
-        panel = selectedTab?.let { app.panelState(it, activeActions) },
+        panel = panelTab?.let { app.panelState(it, activeActions) },
     )
 
     // connected: PC に接続済みか。未接続のときにキーを送ろうとしたら onNotConnected を呼ぶ
@@ -111,14 +113,21 @@ class SumapoAppState(hostListOpen: Boolean) {
                 }
             }
 
-            is UiEvent.TabClick -> selectedTab = event.tab.takeIf { it != selectedTab }
+            is UiEvent.TabClick -> {
+                if (event.tab == PresenterTab.CURSOR) {
+                    cursorMode = !cursorMode
+                    panelTab = null
+                } else {
+                    panelTab = event.tab.takeIf { it != panelTab }
+                }
+            }
             is UiEvent.PanelItemClick -> {
-                val action = selectedTab?.let { app.panelActions(it).getOrNull(event.index) } ?: return
+                val action = panelTab?.let { app.panelActions(it).getOrNull(event.index) } ?: return
                 if (!connected) return onNotConnected()
                 runAction(action, sendKey)
-                selectedTab = null
+                panelTab = null
             }
-            UiEvent.DismissPanel -> selectedTab = null
+            UiEvent.DismissPanel -> panelTab = null
         }
     }
 
@@ -134,7 +143,7 @@ class SumapoAppState(hostListOpen: Boolean) {
 
     // 「戻る」で閉じるものがあるか
     val canGoBack: Boolean
-        get() = openMenu != null || hostListOpen || editing || selectedTab != null
+        get() = openMenu != null || hostListOpen || editing || panelTab != null
 
     // 手前にあるものから1つ閉じる
     fun goBack() {
@@ -142,14 +151,14 @@ class SumapoAppState(hostListOpen: Boolean) {
             openMenu != null -> openMenu = null
             hostListOpen -> hostListOpen = false
             editing -> editing = false
-            else -> selectedTab = null
+            else -> panelTab = null
         }
     }
 
     private fun toggleMenu(menu: TopBarMenu) {
         openMenu = menu.takeIf { it != openMenu }
         // パネルとメニューが重ならないようにする
-        if (selectedTab?.opensPanel == true) selectedTab = null
+        panelTab = null
     }
 
     private fun releasePointer(sendKey: (KeyStroke) -> Unit) {
@@ -190,8 +199,9 @@ class SumapoAppState(hostListOpen: Boolean) {
                     it.memo.selection.start,
                     it.memo.selection.end,
                     it.requestedPage,
-                    it.selectedTab?.name.orEmpty(),
+                    it.panelTab?.name.orEmpty(),
                     it.activeActions.joinToString(",") { action -> action.name },
+                    it.cursorMode,
                 )
             },
             restore = { saved ->
@@ -203,7 +213,8 @@ class SumapoAppState(hostListOpen: Boolean) {
                         selection = TextRange(saved[4] as Int, saved[5] as Int),
                     )
                     requestedPage = saved[6] as Int
-                    selectedTab = PresenterTab.entries.find { it.name == saved[7] }
+                    panelTab = PresenterTab.entries.find { it.opensPanel && it.name == saved[7] }
+                    cursorMode = saved.getOrNull(9) as? Boolean ?: (saved[7] == PresenterTab.CURSOR.name)
                     val active = (saved[8] as String).split(",")
                     activeActions = SlideAction.entries.filter { it.name in active }.toSet()
                 }

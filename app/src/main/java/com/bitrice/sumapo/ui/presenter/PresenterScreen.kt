@@ -39,6 +39,7 @@ data class PresenterUiState(
 
     // 下部タブ。null ならどれも選んでいない（メモ表示）
     val selectedTab: PresenterTab? = null,
+    val cursorMode: Boolean = selectedTab == PresenterTab.CURSOR,
     // 選択中のソフトでは使えないタブ
     val disabledTabs: Set<PresenterTab> = emptySet(),
     // 開いているパネル（画面／タイマー／演出のタブを選んでいるとき）
@@ -58,7 +59,7 @@ fun PresenterScreen(
     // カーソルタブを選んだとき，メモの代わりに出す操作部品
     cursorPad: @Composable (Modifier) -> Unit = {},
 ) {
-    val cursorMode = state.selectedTab == PresenterTab.CURSOR
+    val cursorMode = state.cursorMode
     val panel = state.panel?.takeIf { state.selectedTab?.opensPanel == true }
 
     val left = state.pointerPosition == PointerPosition.LEFT
@@ -149,6 +150,7 @@ fun PresenterScreen(
         // 下部タブ
         BottomTabBar(
             selected = state.selectedTab,
+            cursorMode = cursorMode,
             disabled = state.disabledTabs,
             panelOpen = panel != null,
             onSelect = { onEvent(UiEvent.TabClick(it)) },
