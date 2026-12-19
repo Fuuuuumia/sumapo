@@ -1,0 +1,89 @@
+package com.bitrice.sumapo.ui
+
+import android.bluetooth.BluetoothDevice
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import com.bitrice.sumapo.ui.presenter.HostSelectMenu
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.bitrice.sumapo.hid.KeyStroke
+import com.bitrice.sumapo.service.HidConnectionState
+import com.bitrice.sumapo.ui.control.JoystickPad
+import com.bitrice.sumapo.ui.edit.EditModeScreen
+import com.bitrice.sumapo.ui.presenter.PresenterScreen
+import com.bitrice.sumapo.ui.presenter.rememberStopwatchState
+import com.bitrice.sumapo.ui.presenter.toConnectionInfo
+
+// アプリの画面全体。接続先の一覧・発表者モード・編集モードを切り替える
+@Composable
+fun SumapoApp(
+    connectionState: HidConnectionState,
+    hostCandidates: () -> List<BluetoothDevice>,
+    autoConnectAddress: String?,
+    onToggleAutoConnect: (BluetoothDevice) -> Unit,
+    onConnect: (BluetoothDevice) -> Unit,
+    onPairRequest: () -> Unit,
+    onSendKey: (KeyStroke) -> Unit,
+    onMouseMove: (Int, Int) -> Unit,
+) {
+    val context = LocalContext.current
+    val connected = connectionState is HidConnectionState.Connected
+    val connection = remember(connectionState) { connectionState.toConnectionInfo() }
+    val state = rememberSumapoAppState(connected)
+    // 画面を切り替えても計測が続くように，ここで持つ
+    val stopwatch = rememberStopwatchState()
+
+    LaunchedEffect(connectionState) { state.onConnectionChanged(connected) }
+    BackHandler(enabled = state.canGoBack) { state.goBack() }
+
+    val onEvent: (UiEvent) -> Unit = { event ->
+        state.onEvent(
+            event = event,
+            connected = connected,
+            sendKey = onSendKey,
+            onNotConnected = {
+                Toast.makeText(context, "PCに接続していません", Toast.LENGTH_SHORT).show()
+            },
+        )
+    }
+
+    // 接続先メニューの中身。データと HidService の関数はここにしかないので，ここで作る
+    val hostMenu: @Composable (Modifier) -> Unit = { modifier ->
+        HostSelectMenu(
+            hosts = remember(connectionState) { hostCandidates() },
+            state = connectionState,
+            autoConnectAddress = autoConnectAddress,
+            onSelect = onConnect,
+            onToggleAutoConnect = onToggleAutoConnect,
+            onPairRequest = {
+                onEvent(UiEvent.DismissMenu)
+                onPairRequest()
+            },
+            modifier = modifier,
+        )
+    }
+
+    if (state.editing) {
+        EditModeScreen(
+            connection = connection,
+            app = state.app,
+            openMenu = state.openMenu,
+            memo = state.memo,
+            onMemoChange = { state.memo = it },
+            onEvent = onEvent,
+            hostMenu = hostMenu,
+        )
+    } else {
+        PresenterScreen(
+            state = state.presenterUiState(connection),
+            onEvent = onEvent,
+            stopwatch = stopwatch,
+            // タッチパッド（#20）ができるまでの代わり
+            cursorPad = { modifier -> JoystickPad(modifier = modifier, onMouseMove = onMouseMove) },
+            hostMenu = hostMenu,
+        )
+    }
+}
