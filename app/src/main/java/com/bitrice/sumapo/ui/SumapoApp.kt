@@ -12,7 +12,6 @@ import com.bitrice.sumapo.hid.KeyStroke
 import com.bitrice.sumapo.service.HidConnectionState
 import com.bitrice.sumapo.ui.control.PointerPosition
 import com.bitrice.sumapo.ui.control.Trackpad
-import com.bitrice.sumapo.ui.control.rememberPadPreferences
 import com.bitrice.sumapo.ui.edit.EditModeScreen
 import com.bitrice.sumapo.ui.presenter.HostSelectMenu
 import com.bitrice.sumapo.ui.presenter.PresenterScreen
@@ -42,10 +41,9 @@ fun SumapoApp(
     val context = LocalContext.current
     val connected = connectionState is HidConnectionState.Connected
     val connection = remember(connectionState) { connectionState.toConnectionInfo() }
-    val state = rememberSumapoAppState(connected)
+    val (state, padPreferences) = rememberPresenterState(connected) ?: return
     // 画面を切り替えても計測が続くように，ここで持つ
     val stopwatch = rememberStopwatchState()
-    val padPreferences = rememberPadPreferences()
 
     LaunchedEffect(connectionState) { state.onConnectionChanged(connected) }
     // レーザーを出している間（ボタンを押している間）だけ，ジャイロでカーソルを動かす
@@ -102,13 +100,13 @@ fun SumapoApp(
                 settingsMenu = { modifier ->
                     SettingsMenu(
                         padSettings = padPreferences.settings,
-                        onPadChange = padPreferences::save,
+                        onPadChange = { padPreferences.settings = it },
                         pointerPosition = padPreferences.pointerPosition,
-                        onPointerPositionChange = padPreferences::savePointerPosition,
+                        onPointerPositionChange = { padPreferences.pointerPosition = it },
                         pointerSpeed = padPreferences.pointerSpeed,
-                        onPointerSpeedChange = padPreferences::savePointerSpeed,
+                        onPointerSpeedChange = { padPreferences.pointerSpeed = it },
                         hidePointerInCursorMode = padPreferences.hidePointerInCursorMode,
-                        onHidePointerChange = padPreferences::saveHidePointerInCursorMode,
+                        onHidePointerChange = { padPreferences.hidePointerInCursorMode = it },
                         modifier = modifier,
                     )
                 },

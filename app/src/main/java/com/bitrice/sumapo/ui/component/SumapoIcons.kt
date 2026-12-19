@@ -10,12 +10,45 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
 // HTML モックの SVG（viewBox 0 0 24 24）を ImageVector にしたもの。
-// 色は Icon の tint で付けるので，ここでは黒で描いておく。
+// 単色アイコンは黒で描き、Icon の tint で色を付ける。
 object SumapoIcons {
+
+    // アプリ選択用のカラーアイコン
+    val Design = icon {
+        addPath(pathData = addPathNodes(roundRect(2f, 2f, 20f, 20f, 5f)), fill = SolidColor(Color(0xFF2563EB)))
+        addPath(pathData = addPathNodes(circle(8f, 8f, 3f)), fill = SolidColor(Color(0xFF93D9FF)))
+        addPath(pathData = addPathNodes("M5,18L14,7L19,18Z"), fill = SolidColor(Color.White))
+    }
+
+    val Presentation = icon {
+        addPath(pathData = addPathNodes("M11,15h2v3l5,3H6l5,-3Z"), fill = SolidColor(Color(0xFF475569)))
+        addPath(pathData = addPathNodes(roundRect(1f, 3f, 22f, 14f, 2f)), fill = SolidColor(Color(0xFFB83D40)))
+        addPath(pathData = addPathNodes("M6,14v-4h3v4ZM11,14V6h3v8ZM16,14V8h3v6Z"), fill = SolidColor(Color.White))
+    }
+
+    val SlideDeck = icon {
+        addPath(pathData = addPathNodes(roundRect(1f, 7f, 18f, 14f, 2f)), fill = SolidColor(Color(0xFFBD8500)))
+        addPath(pathData = addPathNodes(roundRect(5f, 3f, 18f, 14f, 2f)), fill = SolidColor(Color(0xFFFFCD24)))
+        addPath(pathData = addPathNodes("M8,7h12v2H8ZM8,11h8v2H8Z"), fill = SolidColor(Color(0xFF674800)))
+    }
+
+    val Desktop = icon {
+        addPath(
+            pathData = addPathNodes(
+                "M3,3h18a2,2 0,0 1,2 2v12a2,2 0,0 1,-2 2h-7v1h3v2H7v-2h3v-1H3" +
+                    "a2,2 0,0 1,-2 -2V5a2,2 0,0 1,2 -2Z",
+            ),
+            fill = SolidColor(Color.White),
+        )
+        addPath(pathData = addPathNodes("M3,5h18v11H3Z"), fill = SolidColor(Color(0xFF64748B)))
+        addPath(pathData = addPathNodes("M3,16L21,7v9Z"), fill = SolidColor(Color(0xFFE2E8F0)))
+    }
 
     // 下部タブ
     val Cursor = filled("M5.5 2.8l13.6 7.4c.6.3.5 1.2-.2 1.4l-5.4 1.5-3 4.9c-.4.6-1.3.5-1.5-.2L4.3 3.9c-.2-.8.5-1.4 1.2-1.1z")
     val Screen = filled(roundRect(2f, 3.5f, 20f, 13.5f, 2.5f) + roundRect(7f, 19f, 10f, 2.2f, 1.1f))
+
+    val Slides = stroked("M3 8v11h14M7 5h14v11H7zM10 9h8M10 12h5", 2f)
 
     // 針の部分は塗りを抜いて，背景色が透けるようにする
     val Timer = filled(
@@ -29,6 +62,17 @@ object SumapoIcons {
             "M18.5 14.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z",
     )
 
+    // タッチパッド。区切り線（左右クリックの境目）は塗りを抜いて背景色を透かす
+    val Touchpad = filled(
+        roundRect(2.5f, 4f, 19f, 16f, 3.5f) +
+            roundRect(2.5f, 13.6f, 19f, 1.8f, 0.9f) +
+            roundRect(11.1f, 15.4f, 1.8f, 4.6f, 0.9f),
+        fillType = PathFillType.EvenOdd,
+    )
+
+    // 切り替え（⇆）
+    val Swap = stroked("M7 7h13M16 3l4 4-4 4M17 17H4M8 13l-4 4 4 4", 2.2f)
+
     // 上部バー
     val Laptop = filled(roundRect(4f, 4.5f, 16f, 11f, 2f) + roundRect(1.5f, 17.5f, 21f, 2.2f, 1.1f))
     val More = filled(circle(5f, 12f, 2f) + circle(12f, 12f, 2f) + circle(19f, 12f, 2f))
@@ -40,6 +84,7 @@ object SumapoIcons {
     val Play = filled("M7 4.5v15l12-7.5z")
     val Pause = filled(roundRect(6f, 5f, 4f, 14f, 1f) + roundRect(14f, 5f, 4f, 14f, 1f))
     val Stop = filled(roundRect(5f, 5f, 14f, 14f, 2.5f))
+    val Reset = stroked("M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5", 2.4f)
 
     // メモ編集
     val Undo = stroked("M9 4L3 10L9 16M3 10H14C18 10 21 13 21 18V19", 2.2f)

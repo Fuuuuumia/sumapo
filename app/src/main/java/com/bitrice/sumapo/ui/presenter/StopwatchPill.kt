@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -52,6 +53,7 @@ class StopwatchState(initial: Stopwatch, private val clock: () -> Long) {
     }
 
     fun reset() {
+        if (!value.canReset) return
         value = value.reset()
     }
 }
@@ -68,7 +70,9 @@ private val StopwatchSaver = listSaver<StopwatchState, Long>(
     },
 )
 
-// 経過時間の表示（スタート／一時停止，リセットボタン付き）
+// 経過時間の表示（左端にスタート／一時停止，右端にリセットボタン）
+//
+// 押し間違えないように，2つのボタンは時間を挟んで両端に離す
 @Composable
 fun StopwatchPill(state: StopwatchState, modifier: Modifier = Modifier) {
     val stopwatch = state.value
@@ -84,35 +88,40 @@ fun StopwatchPill(state: StopwatchState, modifier: Modifier = Modifier) {
 
     Row(
         modifier = modifier
-            .height(46.dp)
+            .height(56.dp)
             .glass(CircleShape)
-            .padding(start = 4.dp, end = 16.dp),
+            .padding(horizontal = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
+        val toggleColor = if (stopwatch.isRunning) SumapoColors.Orange else SumapoColors.Green
         RoundIconButton(
             icon = if (stopwatch.isRunning) SumapoIcons.Pause else SumapoIcons.Play,
             contentDescription = if (stopwatch.isRunning) "一時停止" else "スタート",
-            iconSize = 16.dp,
+            iconSize = 18.dp,
+            background = toggleColor.copy(alpha = 0.22f),
+            tint = toggleColor,
             onClick = {
                 now = state.now()
                 state.toggle()
             },
         )
-        RoundIconButton(
-            icon = SumapoIcons.Stop,
-            contentDescription = "リセット",
-            iconSize = 14.dp,
-            onClick = state::reset,
-        )
         Text(
             text = formatStopwatch(stopwatch.elapsedMillis(now)),
-            color = if (stopwatch.isIdle) SumapoColors.TextSecondary else Color.White,
-            fontSize = 24.sp,
+            color = if (stopwatch.isRunning) Color.White else SumapoColors.TextSecondary,
+            fontSize = 30.sp,
             fontWeight = FontWeight.SemiBold,
             // 数字の幅をそろえて，桁が変わっても表示が揺れないようにする
             style = TextStyle(fontFeatureSettings = "tnum"),
-            modifier = Modifier.padding(start = 8.dp),
+        )
+        RoundIconButton(
+            icon = SumapoIcons.Reset,
+            contentDescription = "リセット",
+            iconSize = 20.dp,
+            background = SumapoColors.White10,
+            tint = Color.White,
+            enabled = stopwatch.canReset,
+            onClick = state::reset,
         )
     }
 }
@@ -122,16 +131,20 @@ private fun RoundIconButton(
     icon: ImageVector,
     contentDescription: String,
     iconSize: Dp,
+    background: Color,
+    tint: Color,
     onClick: () -> Unit,
+    enabled: Boolean = true,
 ) {
     Box(
         modifier = Modifier
-            .size(38.dp)
+            .size(46.dp)
+            .alpha(if (enabled) 1f else 0.35f)
             .clip(CircleShape)
-            .background(SumapoColors.White10)
-            .clickable(onClick = onClick),
+            .background(background)
+            .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = contentDescription, tint = Color.White, modifier = Modifier.size(iconSize))
+        Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(iconSize))
     }
 }

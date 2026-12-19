@@ -1,51 +1,31 @@
 package com.bitrice.sumapo.ui.presenter
 
 import com.bitrice.sumapo.hid.KeyCode
+import com.bitrice.sumapo.hid.KeyModifier
 import com.bitrice.sumapo.hid.KeyStroke
 import com.bitrice.sumapo.slide.SlideAction
 import com.bitrice.sumapo.slide.SlideApp
-
-// 各タブのパネルに並べる操作（下から順）
-private val PresenterTab.actions: List<SlideAction>
-    get() = when (this) {
-        PresenterTab.CURSOR -> emptyList()
-        PresenterTab.SCREEN -> listOf(
-            SlideAction.BLACK_SCREEN, SlideAction.WHITE_SCREEN,
-            SlideAction.BLUR, SlideAction.CURTAIN_CALL,
-        )
-        PresenterTab.TIMER -> listOf(
-            SlideAction.TIMER_1, SlideAction.TIMER_2, SlideAction.TIMER_3,
-            SlideAction.TIMER_4, SlideAction.TIMER_5, SlideAction.TIMER_6,
-            SlideAction.TIMER_7, SlideAction.TIMER_8, SlideAction.TIMER_9,
-        )
-        PresenterTab.EFFECT -> listOf(
-            SlideAction.QUIET, SlideAction.BUBBLES, SlideAction.CONFETTI,
-            SlideAction.DRUMROLL, SlideAction.MIC_DROP,
-        )
-    }
 
 // オン・オフの状態を覚えておく操作（「画面」の操作は状態を持たず，押すたびにキーを送るだけ）
 val SlideAction.isToggle: Boolean
     get() = this == SlideAction.QUIET
 
-// このソフトで使える，タブのパネルの操作（下から順）
+private fun SlideApp.tabSpec(tab: PresenterTab) = tabs.find { it.id == tab }
+
 fun SlideApp.panelActions(tab: PresenterTab): List<SlideAction> =
-    tab.actions.filter { it in shortcuts }
+    tabSpec(tab)?.actions.orEmpty().filter { it in shortcuts }
 
-// 使える操作が1つもないタブ（グレーアウトする）
+// 表示中のタブのうち、対応するショートカットがないものを無効にする。
 fun SlideApp.disabledTabs(): Set<PresenterTab> =
-    PresenterTab.entries.filter { it.opensPanel && panelActions(it).isEmpty() }.toSet()
+    tabs.filter { it.id.opensPanel && it.actions.none(shortcuts::containsKey) }
+        .mapTo(mutableSetOf()) { it.id }
 
-// パネルの表示内容。active はオンになっている操作
 fun SlideApp.panelState(tab: PresenterTab, active: Set<SlideAction>): PanelState? {
+    val spec = tabSpec(tab) ?: return null
     val actions = panelActions(tab)
     if (actions.isEmpty()) return null
     return PanelState(
-        title = when (tab) {
-            PresenterTab.TIMER -> "タイマー（Canva標準）"
-            PresenterTab.EFFECT -> "演出（マジックショートカット）"
-            else -> tab.label
-        },
+        title = spec.panelTitle ?: spec.label,
         items = actions.map { action ->
             val isActive = action in active
             PanelItem(
@@ -57,9 +37,11 @@ fun SlideApp.panelState(tab: PresenterTab, active: Set<SlideAction>): PanelState
     )
 }
 
-// パネルの右端に出すキーの名前（英字と数字だけ使う）
+// パネルの右端に出すキーの名前
 private val KeyStroke.hint: String
-    get() = when (keyCode) {
+    get() = (if (modifiers and KeyModifier.CTRL != 0) "Ctrl+" else "") + when (keyCode) {
+        KeyCode.HOME -> "Home"
+        KeyCode.END -> "End"
         in KeyCode.A..KeyCode.Z -> ('A' + (keyCode - KeyCode.A)).toString()
         in KeyCode.NUM_1..KeyCode.NUM_9 -> (keyCode - KeyCode.NUM_1 + 1).toString()
         else -> "?"

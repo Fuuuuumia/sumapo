@@ -29,8 +29,6 @@ data class PresenterUiState(
     val memoPages: List<MemoPage> = emptyList(),
     val memoPageIndex: Int = 0,
 
-    // 選択中のソフトでポインターを使えるか
-    val pointerEnabled: Boolean = true,
     // ポインターを表示中
     val pointerActive: Boolean = false,
     val pointerPosition: PointerPosition = PointerPosition.RIGHT,
@@ -40,7 +38,7 @@ data class PresenterUiState(
     val cursorMode: Boolean = selectedTab == PresenterTab.CURSOR,
     // 選択中のソフトでは使えないタブ
     val disabledTabs: Set<PresenterTab> = emptySet(),
-    // 開いているパネル（画面／タイマー／演出のタブを選んでいるとき）
+    // 開いているショートカットパネル
     val panel: PanelState? = null,
 )
 
@@ -74,7 +72,7 @@ fun PresenterScreen(
                     .absolutePadding(
                         left = if (left) 90.dp else 12.dp,
                         right = if (right) 90.dp else 12.dp,
-                        top = 128.dp, bottom = 92.dp,
+                        top = 136.dp, bottom = 92.dp,
                     ),
             )
         } else {
@@ -86,7 +84,7 @@ fun PresenterScreen(
                     .absolutePadding(
                         left = if (left) 96.dp else 22.dp,
                         right = memoRight,
-                        top = 128.dp, bottom = 156.dp,
+                        top = 136.dp, bottom = 156.dp,
                     ),
             )
         }
@@ -94,13 +92,12 @@ fun PresenterScreen(
         // ポインター召喚
         if (left || right) {
             PointerButton(
-                enabled = state.pointerEnabled,
                 active = state.pointerActive,
                 onPressChange = { onEvent(UiEvent.PointerPress(it)) },
                 modifier = Modifier
                     .align(if (left) AbsoluteAlignment.TopLeft else AbsoluteAlignment.TopRight)
                     .fillMaxHeight()
-                    .padding(start = 14.dp, end = 14.dp, top = 128.dp, bottom = 92.dp),
+                    .padding(start = 14.dp, end = 14.dp, top = 136.dp, bottom = 92.dp),
             )
         }
 
@@ -120,7 +117,7 @@ fun PresenterScreen(
         // ストップウォッチ
         StopwatchPill(
             state = stopwatch,
-            modifier = Modifier.padding(start = 12.dp, top = 68.dp),
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 68.dp).fillMaxWidth(),
         )
 
         // パネル（外をタップしたら閉じる）
@@ -131,13 +128,13 @@ fun PresenterScreen(
                     .matchParentSize()
                     .background(SumapoColors.Scrim),
             )
-            val tabs = PresenterTab.entries
+            val tabs = state.app.tabs
             ShortcutPanel(
                 state = panel,
                 onItemClick = { onEvent(UiEvent.PanelItemClick(it)) },
                 // 端のタブにつながるときは，その側の角を丸めない
-                squareBottomStart = state.selectedTab == tabs.first(),
-                squareBottomEnd = state.selectedTab == tabs.last(),
+                squareBottomStart = state.selectedTab == tabs.first().id,
+                squareBottomEnd = state.selectedTab == tabs.last().id,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
@@ -148,11 +145,16 @@ fun PresenterScreen(
 
         // 下部タブ
         BottomTabBar(
+            app = state.app,
             selected = state.selectedTab,
             cursorMode = cursorMode,
             disabled = state.disabledTabs,
             panelOpen = panel != null,
             onSelect = { onEvent(UiEvent.TabClick(it)) },
+            itemCount = { state.app.panelActions(it).size },
+            onSlide = { tab, item -> onEvent(UiEvent.Slide(tab, item)) },
+            onSlideEnd = { onEvent(UiEvent.SlideEnd) },
+            onSlideCancel = { onEvent(UiEvent.SlideCancel) },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()

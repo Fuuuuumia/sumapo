@@ -1,6 +1,7 @@
 package com.bitrice.sumapo.ui
 
 import androidx.compose.runtime.saveable.SaverScope
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.bitrice.sumapo.hid.KeyCode
 import com.bitrice.sumapo.hid.KeyModifier
@@ -16,6 +17,58 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SumapoAppStateTest {
+
+    private fun restart(): SumapoAppState {
+        val memo = state.memoSnapshot()
+        return SumapoAppState(false, state.app.name, memo.text, memo.page, state.cursorMode)
+    }
+
+    @Test
+    fun restoresDisplayedPageAndCursorModeAfterRestart() {
+        state.memo = TextFieldValue("# a\n# b\n# c")
+        send(UiEvent.NextMemoPage, UiEvent.TabClick(PresenterTab.CURSOR))
+        val restored = restart().presenterUiState(ConnectionInfo())
+        assertEquals(1, restored.memoPageIndex)
+        assertEquals(ui.memoPages, restored.memoPages)
+        assertTrue(restored.cursorMode)
+        send(UiEvent.TabClick(PresenterTab.CURSOR))
+        assertFalse(restart().cursorMode)
+    }
+
+    @Test
+    fun editingSavesCurrentPageAndAllowsClearingMemo() {
+        send(UiEvent.ToggleEditMode)
+        state.memo = TextFieldValue("# a\n# b", TextRange(6))
+        assertEquals(1, restart().memoSnapshot().page)
+        state.memo = TextFieldValue()
+        assertEquals("", restart().memo.text)
+        assertEquals(0, restart().memoSnapshot().page)
+    }
+
+    @Test
+    fun restoredPageIsClampedToAvailablePages() {
+        for ((page, expected) in listOf(-1 to 0, 99 to 1)) {
+            val restored = SumapoAppState(false, initialMemo = "# a\n# b", initialPage = page)
+            assertEquals(expected, restored.memoSnapshot().page)
+        }
+    }
+
+    @Test
+    fun restoresEachSavedProfileOnStartup() {
+        SlideApp.entries.forEach { profile ->
+            val restored = SumapoAppState(openHostMenu = false, savedProfile = profile.name)
+            assertEquals(profile, restored.app)
+        }
+    }
+
+    @Test
+    fun missingOrUnknownProfileDefaultsToGoogleSlides() {
+        for (saved in listOf(null, "UNKNOWN")) {
+            val restored = SumapoAppState(openHostMenu = true, savedProfile = saved)
+            assertEquals(SlideApp.GOOGLE_SLIDES, restored.app)
+            assertEquals(TopBarMenu.HOST_SELECT, restored.openMenu)
+        }
+    }
 
     @Test
     fun cursorTabTogglesTrackpadAndKeepsItAfterSettings() {
@@ -67,6 +120,23 @@ class SumapoAppStateTest {
     }
 
     @Test
+    fun `スライド移動は表示項目に対応したキーを送る`() {
+        for (app in listOf(SlideApp.POWERPOINT, SlideApp.GOOGLE_SLIDES)) {
+            send(UiEvent.SelectApp(app))
+            for (key in listOf(KeyCode.HOME, KeyCode.END)) {
+                send(UiEvent.TabClick(PresenterTab.SLIDES))
+                val index = ui.panel!!.items.indexOfFirst {
+                    it.keyHint == if (key == KeyCode.HOME) "Home" else "End"
+                }
+                send(UiEvent.PanelItemClick(index))
+                assertEquals(listOf(KeyStroke(key)), sent)
+                assertNull(ui.panel)
+                sent.clear()
+            }
+        }
+    }
+
+    @Test
     fun `ポインターは押している間だけ出す`() {
         send(UiEvent.SelectApp(SlideApp.POWERPOINT), UiEvent.PointerPress(true))
         assertTrue(ui.pointerActive)
@@ -89,11 +159,29 @@ class SumapoAppStateTest {
     }
 
     @Test
-    fun `ポインターのキーがないソフトでは使えない`() {
-        send(UiEvent.SelectApp(SlideApp.CANVA), UiEvent.PointerPress(true), UiEvent.PointerPress(false))
+    fun `Canvaとデスクトップではキーを送らずポインターの押下状態を更新する`() {
+        for (app in listOf(SlideApp.CANVA, SlideApp.DESKTOP)) {
+            send(UiEvent.SelectApp(app), UiEvent.PointerPress(true))
+            assertTrue(ui.pointerActive)
+            send(UiEvent.PointerPress(false))
+            assertFalse(ui.pointerActive)
+        }
+        assertTrue(sent.isEmpty())
+    }
 
-        assertFalse(ui.pointerEnabled)
-        assertEquals(emptyList<KeyStroke>(), sent)
+    @Test
+    fun `デスクトップではカーソルだけが使える`() {
+        send(UiEvent.SelectApp(SlideApp.DESKTOP))
+        val disabled = setOf(PresenterTab.SCREEN, PresenterTab.TIMER, PresenterTab.EFFECT)
+        assertEquals(disabled, ui.disabledTabs)
+        for (tab in disabled) {
+            send(UiEvent.TabClick(tab))
+            assertNull(ui.panel)
+            assertNull(ui.selectedTab)
+        }
+        send(UiEvent.TabClick(PresenterTab.CURSOR))
+        assertTrue(ui.cursorMode)
+        assertTrue(sent.isEmpty())
     }
 
     @Test
@@ -129,6 +217,33 @@ class SumapoAppStateTest {
                 assertTrue(ui.panel!!.items.none { it.active })
                 send(UiEvent.DismissPanel)
             }
+        }
+    }
+
+    @Test
+    fun `切り替えは選んだ項目のキーを1回送ってパネルを閉じる`() {
+        send(UiEvent.SelectApp(SlideApp.POWERPOINT))
+        for ((index, code) in listOf(KeyCode.L, KeyCode.A).withIndex()) {
+            sent.clear()
+            send(UiEvent.TabClick(PresenterTab.SWITCH), UiEvent.PanelItemClick(index))
+            assertEquals(listOf(KeyStroke(code, KeyModifier.CTRL)), sent)
+            assertNull(ui.panel)
+        }
+    }
+
+    @Test
+    fun `切り替えは状態を持たず，2回続けて選んでも解除と表示しない`() {
+        val switch = UiEvent.TabClick(PresenterTab.SWITCH)
+        send(UiEvent.SelectApp(SlideApp.POWERPOINT))
+        for ((index, code) in listOf(KeyCode.L, KeyCode.A).withIndex()) {
+            sent.clear()
+            repeat(2) { send(switch, UiEvent.PanelItemClick(index)) }
+            assertEquals(List(2) { KeyStroke(code, KeyModifier.CTRL) }, sent)
+
+            send(switch)
+            assertEquals(listOf("ポインターにする", "カーソルにする"), ui.panel!!.items.map { it.label })
+            assertTrue(ui.panel!!.items.none { it.active })
+            send(UiEvent.DismissPanel)
         }
     }
 
@@ -176,10 +291,33 @@ class SumapoAppStateTest {
         send(UiEvent.SelectApp(SlideApp.CANVA), UiEvent.NextMemoPage, UiEvent.TabClick(PresenterTab.CURSOR))
         send(UiEvent.TabClick(PresenterTab.EFFECT), UiEvent.PanelItemClick(0), UiEvent.TabClick(PresenterTab.EFFECT))
 
-        val saved = with(SumapoAppState.Saver) { SaverScope { true }.save(state) }!!
-        val restored = SumapoAppState.Saver.restore(saved)!!
+        val saved = with(SumapoAppState.saverFor(state)) { SaverScope { true }.save(state) }!!
+        val restored = SumapoAppState.saverFor(restart()).restore(saved)!!
 
         assertEquals(ui, restored.presenterUiState(ConnectionInfo()))
         assertEquals(state.memo, restored.memo)
+    }
+
+    @Test
+    fun `スライドで選んだ行を、指を離したときに実行する`() {
+        send(UiEvent.SelectApp(SlideApp.CANVA))
+        send(UiEvent.Slide(PresenterTab.TIMER, null), UiEvent.Slide(PresenterTab.TIMER, 2))
+        assertEquals(2, ui.panel!!.focusedIndex)
+        assertEquals(emptyList<KeyStroke>(), sent)
+
+        send(UiEvent.SlideEnd)
+        assertEquals(listOf(KeyStroke(KeyCode.NUM_3)), sent)
+        assertNull(ui.panel)
+    }
+
+    @Test
+    fun `行を選ばずに離すか取り消されたら、何も送らずパネルを残す`() {
+        send(UiEvent.SelectApp(SlideApp.CANVA))
+        send(UiEvent.Slide(PresenterTab.TIMER, 0), UiEvent.Slide(PresenterTab.TIMER, null), UiEvent.SlideEnd)
+        send(UiEvent.Slide(PresenterTab.TIMER, 0), UiEvent.SlideCancel, UiEvent.SlideEnd)
+
+        assertEquals(emptyList<KeyStroke>(), sent)
+        assertEquals(PresenterTab.TIMER, ui.selectedTab)
+        assertNull(ui.panel!!.focusedIndex)
     }
 }

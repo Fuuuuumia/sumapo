@@ -16,6 +16,9 @@ data class Stopwatch(
     // 一度も動かしていない（またはリセットした）状態
     val isIdle: Boolean get() = !isRunning && accumulatedMillis == 0L
 
+    // リセットできるのは，止まっていて時間が残っているときだけ（計測中の誤操作を防ぐ）
+    val canReset: Boolean get() = !isRunning && accumulatedMillis > 0
+
     fun elapsedMillis(now: Long): Long =
         accumulatedMillis + (startedAt?.let { (now - it).coerceAtLeast(0) } ?: 0)
 
