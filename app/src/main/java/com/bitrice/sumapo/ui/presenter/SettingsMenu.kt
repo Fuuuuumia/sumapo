@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import com.bitrice.sumapo.ui.component.SumapoIcons
 import com.bitrice.sumapo.ui.control.PadSettings
 import com.bitrice.sumapo.ui.control.performPadClickFeedback
+import com.bitrice.sumapo.ui.control.PointerPosition
 import com.bitrice.sumapo.ui.theme.SumapoColors
 import com.bitrice.sumapo.ui.theme.menuSurface
 import kotlin.math.roundToInt
@@ -45,6 +48,8 @@ internal fun SettingsMenu(
     padSettings: PadSettings,
     onPadChange: (PadSettings) -> Unit,
     modifier: Modifier = Modifier,
+    pointerPosition: PointerPosition = PointerPosition.RIGHT,
+    onPointerPositionChange: (PointerPosition) -> Unit = {},
 ) {
     val shape = RoundedCornerShape(20.dp)
     Column(
@@ -62,7 +67,38 @@ internal fun SettingsMenu(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
         )
         Box(Modifier.fillMaxWidth().height(1.dp).background(SumapoColors.White12))
+        PointerSection(pointerPosition, onPointerPositionChange)
         TrackpadSection(padSettings, onPadChange)
+    }
+}
+
+@Composable
+private fun PointerSection(position: PointerPosition, onChange: (PointerPosition) -> Unit) {
+    Row(
+        Modifier.padding(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PointerIndicator(SumapoColors.Accent, Modifier.size(18.dp))
+        Text("ポインター", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    }
+    Row(
+        Modifier.fillMaxWidth().selectableGroup()
+            .background(SumapoColors.White10, RoundedCornerShape(12.dp))
+            .padding(4.dp),
+    ) {
+        PointerPosition.entries.forEach { option ->
+            val selected = position == option
+            Box(
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (selected) SumapoColors.Accent else Color.Transparent)
+                    .selectable(selected, role = Role.RadioButton) { onChange(option) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(option.label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 }
 

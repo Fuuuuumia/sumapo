@@ -9,7 +9,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 
+enum class PointerPosition(val label: String) {
+    NONE("なし"), LEFT("左"), RIGHT("右")
+}
+
 internal class PadPreferences(private val store: SharedPreferences) {
+    var pointerPosition by mutableStateOf(
+        store.getString("pointerPosition", null)?.let { saved ->
+            PointerPosition.entries.find { it.name == saved }
+        } ?: PointerPosition.RIGHT
+    )
+        private set
+
+    fun savePointerPosition(position: PointerPosition) {
+        pointerPosition = position
+        store.edit().putString("pointerPosition", position.name).apply()
+    }
+
     var settings by mutableStateOf(
         PadSettings(
             sensitivity = store.getFloat("sensitivity", 1f),

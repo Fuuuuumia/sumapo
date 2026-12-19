@@ -16,12 +16,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.bitrice.sumapo.ui.theme.SumapoColors
 import com.bitrice.sumapo.ui.theme.glass
 
-// 右端の縦長ボタン。押している間だけレーザーポインターを出す
+// 画面端の縦長ボタン。押している間だけレーザーポインターを出す
 //
 // 押したとき onPressChange(true)，離したとき（指が画面外に出て取り消されたときも）onPressChange(false)。
 // 押したまま指を動かしてもポインターは動かさない（移動はジャイロで行う）
@@ -59,12 +60,18 @@ fun PointerButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(
-            Modifier.size(24.dp).semantics { contentDescription = "レーザーを長押しで表示" }
-        ) {
-            val color = if (active) SumapoColors.Red else SumapoColors.TextPrimary
-            drawCircle(color, radius = 9.dp.toPx(), style = Stroke(1.6.dp.toPx()))
-            drawCircle(color, radius = 3.dp.toPx())
-        }
+        PointerIndicator(
+            color = if (active) SumapoColors.Red else SumapoColors.TextPrimary,
+            modifier = Modifier.size(24.dp).semantics { contentDescription = "レーザーを長押しで表示" },
+        )
+    }
+}
+
+@Composable
+internal fun PointerIndicator(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val unit = size.minDimension / 24f
+        drawCircle(color, radius = 9 * unit, style = Stroke(1.6f * unit))
+        drawCircle(color, radius = 3 * unit)
     }
 }

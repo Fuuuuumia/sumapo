@@ -1,6 +1,7 @@
 package com.bitrice.sumapo.ui.presenter
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -16,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import com.bitrice.sumapo.memo.MemoPage
 import com.bitrice.sumapo.slide.SlideApp
 import com.bitrice.sumapo.ui.UiEvent
+import com.bitrice.sumapo.ui.control.PointerPosition
 import com.bitrice.sumapo.ui.theme.SumapoColors
 
 // 発表者画面に表示する内容
@@ -32,6 +35,7 @@ data class PresenterUiState(
     val pointerEnabled: Boolean = true,
     // ポインターを表示中
     val pointerActive: Boolean = false,
+    val pointerPosition: PointerPosition = PointerPosition.RIGHT,
 
     // 下部タブ。null ならどれも選んでいない（メモ表示）
     val selectedTab: PresenterTab? = null,
@@ -57,13 +61,21 @@ fun PresenterScreen(
     val cursorMode = state.selectedTab == PresenterTab.CURSOR
     val panel = state.panel?.takeIf { state.selectedTab?.opensPanel == true }
 
+    val left = state.pointerPosition == PointerPosition.LEFT
+    val right = state.pointerPosition == PointerPosition.RIGHT
+    val memoRight = if (right) 96.dp else 22.dp
+
     ScreenScaffold(modifier) {
         // メモ（カーソルタブではカーソルの操作部品）
         if (cursorMode) {
             cursorPad(
                 Modifier
                     .fillMaxSize()
-                    .padding(start = 12.dp, end = 90.dp, top = 128.dp, bottom = 92.dp),
+                    .absolutePadding(
+                        left = if (left) 90.dp else 12.dp,
+                        right = if (right) 90.dp else 12.dp,
+                        top = 128.dp, bottom = 92.dp,
+                    ),
             )
         } else {
             MemoArea(
@@ -71,20 +83,26 @@ fun PresenterScreen(
                 pageIndex = state.memoPageIndex,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(start = 22.dp, end = 96.dp, top = 128.dp, bottom = 156.dp),
+                    .absolutePadding(
+                        left = if (left) 96.dp else 22.dp,
+                        right = memoRight,
+                        top = 128.dp, bottom = 156.dp,
+                    ),
             )
         }
 
         // ポインター召喚
-        PointerButton(
-            enabled = state.pointerEnabled,
-            active = state.pointerActive,
-            onPressChange = { onEvent(UiEvent.PointerPress(it)) },
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .fillMaxHeight()
-                .padding(end = 14.dp, top = 128.dp, bottom = 92.dp),
-        )
+        if (left || right) {
+            PointerButton(
+                enabled = state.pointerEnabled,
+                active = state.pointerActive,
+                onPressChange = { onEvent(UiEvent.PointerPress(it)) },
+                modifier = Modifier
+                    .align(if (left) AbsoluteAlignment.TopLeft else AbsoluteAlignment.TopRight)
+                    .fillMaxHeight()
+                    .padding(start = 14.dp, end = 14.dp, top = 128.dp, bottom = 92.dp),
+            )
+        }
 
         // メモのページ切り替え（2ページ以上あるときだけ）
         if (state.memoPages.size >= 2 && panel == null && !cursorMode) {
@@ -94,8 +112,8 @@ fun PresenterScreen(
                 onPrev = { onEvent(UiEvent.PrevMemoPage) },
                 onNext = { onEvent(UiEvent.NextMemoPage) },
                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 96.dp, bottom = 92.dp),
+                    .align(AbsoluteAlignment.BottomRight)
+                    .absolutePadding(right = memoRight, bottom = 92.dp),
             )
         }
 

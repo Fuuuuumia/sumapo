@@ -64,6 +64,8 @@ fun SumapoApp(
         SettingsMenu(
             padSettings = padPreferences.settings,
             onPadChange = padPreferences::save,
+            pointerPosition = padPreferences.pointerPosition,
+            onPointerPositionChange = padPreferences::savePointerPosition,
             modifier = modifier,
         )
     }
@@ -98,7 +100,9 @@ fun SumapoApp(
         )
 
         else -> PresenterScreen(
-            state = state.presenterUiState(connection),
+            state = state.presenterUiState(connection).copy(
+                pointerPosition = padPreferences.pointerPosition,
+            ),
             onEvent = onEvent,
             settingsMenu = settingsMenu,
             stopwatch = stopwatch,
