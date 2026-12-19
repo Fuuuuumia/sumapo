@@ -99,8 +99,7 @@ class SumapoAppState(
             UiEvent.SettingsClick -> openMenu = TopBarMenu.SETTINGS
             UiEvent.DismissMenu -> openMenu = null
             is UiEvent.SelectApp -> {
-                // 前のソフトのポインターを出したままにしない
-                releasePointer(sendKey)
+                pointerActive = false
                 if (event.app != app) activeActions = emptySet()
                 app = event.app
                 panelTab = null
@@ -121,13 +120,9 @@ class SumapoAppState(
             UiEvent.PrevMemoPage -> requestedPage = (memoPageIndex - 1).coerceAtLeast(0)
             UiEvent.NextMemoPage -> requestedPage = (memoPageIndex + 1).coerceAtMost(memoPages.lastIndex.coerceAtLeast(0))
 
-            is UiEvent.PointerPress -> when {
-                !event.pressed -> releasePointer(sendKey)
-                !connected -> onNotConnected()
-                else -> {
-                    app.shortcuts[SlideAction.LASER]?.on?.let(sendKey)
-                    pointerActive = true
-                }
+            is UiEvent.PointerPress -> {
+                if (event.pressed && !connected) onNotConnected()
+                else pointerActive = event.pressed
             }
 
             is UiEvent.TabClick -> {
@@ -187,12 +182,6 @@ class SumapoAppState(
         panelTab = null
     }
 
-    private fun releasePointer(sendKey: (KeyStroke) -> Unit) {
-        if (!pointerActive) return
-        pointerActive = false
-        app.shortcuts[SlideAction.LASER]?.off?.let(sendKey)
-    }
-
     private fun runPanelItem(
         index: Int,
         connected: Boolean,
@@ -206,17 +195,11 @@ class SumapoAppState(
     }
 
     private fun runAction(action: SlideAction, sendKey: (KeyStroke) -> Unit) {
-        val shortcut = app.shortcuts.getValue(action)
-        if (!action.isToggle) {
-            sendKey(shortcut.on)
-            return
-        }
+        sendKey(app.shortcuts.getValue(action))
+        if (!action.isToggle) return
         if (action in activeActions) {
-            // 解除用のキーがなければ，同じキーをもう一度送って元に戻す
-            sendKey(shortcut.off ?: shortcut.on)
             activeActions -= action
         } else {
-            sendKey(shortcut.on)
             activeActions += action
         }
     }
