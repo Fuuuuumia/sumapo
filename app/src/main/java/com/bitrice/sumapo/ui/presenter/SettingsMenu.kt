@@ -50,6 +50,8 @@ internal fun SettingsMenu(
     modifier: Modifier = Modifier,
     pointerPosition: PointerPosition = PointerPosition.RIGHT,
     onPointerPositionChange: (PointerPosition) -> Unit = {},
+    hidePointerInCursorMode: Boolean = true,
+    onHidePointerChange: (Boolean) -> Unit = {},
 ) {
     val shape = RoundedCornerShape(20.dp)
     Column(
@@ -68,7 +70,7 @@ internal fun SettingsMenu(
         )
         Box(Modifier.fillMaxWidth().height(1.dp).background(SumapoColors.White12))
         PointerSection(pointerPosition, onPointerPositionChange)
-        TrackpadSection(padSettings, onPadChange)
+        TrackpadSection(padSettings, onPadChange, hidePointerInCursorMode, onHidePointerChange)
     }
 }
 
@@ -96,7 +98,12 @@ private fun PointerSection(position: PointerPosition, onChange: (PointerPosition
                     .selectable(selected, role = Role.RadioButton) { onChange(option) },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(option.label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    option.label,
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
         }
     }
@@ -104,7 +111,12 @@ private fun PointerSection(position: PointerPosition, onChange: (PointerPosition
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TrackpadSection(settings: PadSettings, onChange: (PadSettings) -> Unit) {
+private fun TrackpadSection(
+    settings: PadSettings,
+    onChange: (PadSettings) -> Unit,
+    fullScreen: Boolean,
+    onFullScreenChange: (Boolean) -> Unit,
+) {
     val view = LocalView.current
     val percent = "${(settings.sensitivity * 100).roundToInt()}%"
     val sensitivityRange = 0.1f..2f
@@ -146,6 +158,7 @@ private fun TrackpadSection(settings: PadSettings, onChange: (PadSettings) -> Un
             },
         )
     }
+    PadToggle("常に全画面", fullScreen, onFullScreenChange)
     PadToggle("ナチュラルスクロール", settings.natural) { onChange(settings.copy(natural = it)) }
     PadToggle("クリック時の振動", settings.haptics) {
         onChange(settings.copy(haptics = it))

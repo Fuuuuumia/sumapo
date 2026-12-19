@@ -26,6 +26,14 @@ internal class PadPreferences(private val store: SharedPreferences) {
         store.edit().putString("pointerPosition", position.name).apply()
     }
 
+    var hidePointerInCursorMode by mutableStateOf(store.getBoolean("hidePointerInCursorMode", true))
+        private set
+
+    fun saveHidePointerInCursorMode(enabled: Boolean) {
+        hidePointerInCursorMode = enabled
+        store.edit().putBoolean("hidePointerInCursorMode", enabled).apply()
+    }
+
     var settings by mutableStateOf(
         PadSettings(
             sensitivity = store.getFloat("sensitivity", 1f),

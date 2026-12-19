@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.bitrice.sumapo.hid.KeyStroke
 import com.bitrice.sumapo.service.HidConnectionState
+import com.bitrice.sumapo.ui.control.PointerPosition
 import com.bitrice.sumapo.ui.control.Trackpad
 import com.bitrice.sumapo.ui.control.rememberPadPreferences
 import com.bitrice.sumapo.ui.edit.EditModeScreen
@@ -56,16 +57,6 @@ fun SumapoApp(
         )
     }
 
-    val settingsMenu: @Composable (Modifier) -> Unit = { modifier ->
-        SettingsMenu(
-            padSettings = padPreferences.settings,
-            onPadChange = padPreferences::save,
-            pointerPosition = padPreferences.pointerPosition,
-            onPointerPositionChange = padPreferences::savePointerPosition,
-            modifier = modifier,
-        )
-    }
-
     // 接続先メニューの中身。データと HidService の関数はここにしかないので，ここで作る
     val hostMenu: @Composable (Modifier) -> Unit = { modifier ->
         HostSelectMenu(
@@ -90,13 +81,26 @@ fun SumapoApp(
         )
 
         else -> {
-            val presenter = state.presenterUiState(connection).copy(
-                pointerPosition = padPreferences.pointerPosition,
-            )
+            val presenter = state.presenterUiState(connection)
+            val position = if (presenter.cursorMode && padPreferences.hidePointerInCursorMode) {
+                PointerPosition.NONE
+            } else {
+                padPreferences.pointerPosition
+            }
             PresenterScreen(
-                state = presenter,
+                state = presenter.copy(pointerPosition = position),
                 onEvent = onEvent,
-                settingsMenu = settingsMenu,
+                settingsMenu = { modifier ->
+                    SettingsMenu(
+                        padSettings = padPreferences.settings,
+                        onPadChange = padPreferences::save,
+                        pointerPosition = padPreferences.pointerPosition,
+                        onPointerPositionChange = padPreferences::savePointerPosition,
+                        hidePointerInCursorMode = padPreferences.hidePointerInCursorMode,
+                        onHidePointerChange = padPreferences::saveHidePointerInCursorMode,
+                        modifier = modifier,
+                    )
+                },
                 hostMenu = hostMenu,
                 stopwatch = stopwatch,
                 cursorPad = { modifier ->
