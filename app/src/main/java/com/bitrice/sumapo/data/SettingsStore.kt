@@ -23,7 +23,7 @@ internal val Context.presenterSettings by preferencesDataStore(
 
 internal data class PresenterSettings(
     val profile: String? = null,
-    val cursorMode: Boolean = false,
+    val padMode: Boolean = false,
     val pointerPosition: String? = null,
     val hidePointer: Boolean = true,
     val sensitivity: Float = 1f,
@@ -35,7 +35,8 @@ internal data class PresenterSettings(
 
 internal class SettingsStore(private val store: DataStore<Preferences>) {
     private val profile = stringPreferencesKey("selected_profile")
-    private val cursorMode = booleanPreferencesKey("cursor_mode")
+    // 保存済みの設定を引き継ぐため，キーの文字列は変えない
+    private val padMode = booleanPreferencesKey("cursor_mode")
     private val pointer = stringPreferencesKey("pointerPosition")
     private val hide = booleanPreferencesKey("hidePointerInCursorMode")
     private val sensitivity = floatPreferencesKey("sensitivity")
@@ -48,7 +49,7 @@ internal class SettingsStore(private val store: DataStore<Preferences>) {
         val data = store.data.first()
         return PresenterSettings(
             profile = data[profile],
-            cursorMode = data[cursorMode] ?: false,
+            padMode = data[padMode] ?: false,
             pointerPosition = data[pointer],
             hidePointer = data[hide] ?: true,
             sensitivity = data[sensitivity] ?: 1f,
@@ -61,7 +62,7 @@ internal class SettingsStore(private val store: DataStore<Preferences>) {
     suspend fun save(settings: PresenterSettings) {
         store.edit { data ->
             settings.profile?.let { data[profile] = it }
-            data[cursorMode] = settings.cursorMode
+            data[padMode] = settings.padMode
             settings.pointerPosition?.let { data[pointer] = it }
             data[hide] = settings.hidePointer
             data[sensitivity] = settings.sensitivity

@@ -13,16 +13,16 @@ internal class PadPreferences(initial: PresenterSettings) {
     var pointerPosition by mutableStateOf(
         PointerPosition.entries.find { it.name == initial.pointerPosition } ?: PointerPosition.RIGHT
     )
-    var hidePointerInCursorMode by mutableStateOf(initial.hidePointer)
+    var hidePointerInPadMode by mutableStateOf(initial.hidePointer)
     var settings by mutableStateOf(PadSettings(initial.sensitivity, initial.natural, initial.haptics))
     // ポインター召喚ボタンでスマホを振ったときのカーソルの速度（倍率）
     var pointerSpeed by mutableStateOf(initial.pointerSpeed)
 
-    fun snapshot(profile: String, cursorMode: Boolean) = PresenterSettings(
+    fun snapshot(profile: String, padMode: Boolean) = PresenterSettings(
         profile = profile,
-        cursorMode = cursorMode,
+        padMode = padMode,
         pointerPosition = pointerPosition.name,
-        hidePointer = hidePointerInCursorMode,
+        hidePointer = hidePointerInPadMode,
         sensitivity = settings.sensitivity,
         natural = settings.natural,
         haptics = settings.haptics,

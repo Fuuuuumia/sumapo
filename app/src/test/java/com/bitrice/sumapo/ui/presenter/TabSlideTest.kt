@@ -36,7 +36,7 @@ class TabSlideTest {
     }
 
     @Test
-    fun `カーソルと使えないタブでは選択を変えない`() {
+    fun `パッドと使えないタブでは選択を変えない`() {
         val screen = SlideSelection(PresenterTab.SCREEN)
         assertEquals(screen, screen.to(50f, 30f))
         assertEquals(screen, screen.to(250f, 30f, disabled = setOf(PresenterTab.TIMER)))

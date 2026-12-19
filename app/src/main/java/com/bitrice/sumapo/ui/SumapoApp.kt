@@ -89,7 +89,7 @@ fun SumapoApp(
 
         else -> {
             val presenter = state.presenterUiState(connection)
-            val position = if (presenter.cursorMode && padPreferences.hidePointerInCursorMode) {
+            val position = if (presenter.padMode && padPreferences.hidePointerInPadMode) {
                 PointerPosition.NONE
             } else {
                 padPreferences.pointerPosition
@@ -105,14 +105,14 @@ fun SumapoApp(
                         onPointerPositionChange = { padPreferences.pointerPosition = it },
                         pointerSpeed = padPreferences.pointerSpeed,
                         onPointerSpeedChange = { padPreferences.pointerSpeed = it },
-                        hidePointerInCursorMode = padPreferences.hidePointerInCursorMode,
-                        onHidePointerChange = { padPreferences.hidePointerInCursorMode = it },
+                        hidePointerInPadMode = padPreferences.hidePointerInPadMode,
+                        onHidePointerChange = { padPreferences.hidePointerInPadMode = it },
                         modifier = modifier,
                     )
                 },
                 hostMenu = hostMenu,
                 stopwatch = stopwatch,
-                cursorPad = { modifier ->
+                trackpad = { modifier ->
                     Trackpad(
                         modifier = modifier,
                         settings = padPreferences.settings,

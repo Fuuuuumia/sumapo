@@ -35,7 +35,7 @@ data class PresenterUiState(
 
     // 下部タブ。null ならどれも選んでいない（メモ表示）
     val selectedTab: PresenterTab? = null,
-    val cursorMode: Boolean = selectedTab == PresenterTab.CURSOR,
+    val padMode: Boolean = selectedTab == PresenterTab.PAD,
     // 選択中のソフトでは使えないタブ
     val disabledTabs: Set<PresenterTab> = emptySet(),
     // 開いているショートカットパネル
@@ -52,11 +52,11 @@ fun PresenterScreen(
     modifier: Modifier = Modifier,
     stopwatch: StopwatchState = rememberStopwatchState(),
     settingsMenu: @Composable (Modifier) -> Unit = {},
-    // カーソルタブを選んだとき，メモの代わりに出す操作部品
-    cursorPad: @Composable (Modifier) -> Unit = {},
+    // パッドタブを選んだとき，メモの代わりに出す操作部品
+    trackpad: @Composable (Modifier) -> Unit = {},
     hostMenu: @Composable (Modifier) -> Unit = {},
 ) {
-    val cursorMode = state.cursorMode
+    val padMode = state.padMode
     val panel = state.panel?.takeIf { state.selectedTab?.opensPanel == true }
 
     val left = state.pointerPosition == PointerPosition.LEFT
@@ -64,9 +64,9 @@ fun PresenterScreen(
     val memoRight = if (right) 96.dp else 22.dp
 
     ScreenScaffold(modifier) {
-        // メモ（カーソルタブではカーソルの操作部品）
-        if (cursorMode) {
-            cursorPad(
+        // メモ（パッドタブではパッドの操作部品）
+        if (padMode) {
+            trackpad(
                 Modifier
                     .fillMaxSize()
                     .absolutePadding(
@@ -102,7 +102,7 @@ fun PresenterScreen(
         }
 
         // メモのページ切り替え（2ページ以上あるときだけ）
-        if (state.memoPages.size >= 2 && panel == null && !cursorMode) {
+        if (state.memoPages.size >= 2 && panel == null && !padMode) {
             MemoPageButtons(
                 canPrev = state.memoPageIndex > 0,
                 canNext = state.memoPageIndex < state.memoPages.lastIndex,
@@ -147,7 +147,7 @@ fun PresenterScreen(
         BottomTabBar(
             app = state.app,
             selected = state.selectedTab,
-            cursorMode = cursorMode,
+            padMode = padMode,
             disabled = state.disabledTabs,
             panelOpen = panel != null,
             onSelect = { onEvent(UiEvent.TabClick(it)) },
