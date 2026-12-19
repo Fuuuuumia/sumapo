@@ -177,6 +177,29 @@ class AirMouseMapperTest {
     }
 
     @Test
+    fun `手首をスナップしている最中と直後の偽の加速度では動かない`() {
+        val r = rotX(45.0)
+        val withAccel = AirMouseMapper()
+        val gyroOnly = AirMouseMapper(AirMouseMapper.Params(useTranslation = false))
+        var diffX = 0.0
+        var diffY = 0.0
+        // 右へ 3 rad/s で 0.2 秒スナップし，その間と止めた直後に回転由来の偽の加速度（縦横 ±2 m/s²）が出る
+        val snap = (0.2 / dt).toInt()
+        val after = (0.3 / dt).toInt()
+        repeat(snap + after) { i ->
+            val gyro = if (i < snap) toDevice(r, 0.0, 0.0, -3.0) else floatArrayOf(0f, 0f, 0f)
+            val sign = if (i < snap / 2 || (i >= snap && i < snap + after / 2)) 1.0 else -1.0
+            val accel = toDevice(r, -2.0 * sign, 0.0, 2.0 * sign)
+            val a = withAccel.update(r.toFloats(), gyro, accel, dt)
+            val b = gyroOnly.update(r.toFloats(), gyro, null, dt)
+            diffX += a.dx - b.dx
+            diffY += a.dy - b.dy
+        }
+        assertEquals(0.0, diffX, 1e-3)
+        assertEquals(0.0, diffY, 1e-3)
+    }
+
+    @Test
     fun `上へ平行移動すると上へ動く`() {
         val total = slide(profile(2.0, 0.3, axis = 2)).sumOf { it.dy }
         assertTrue("dy = $total", total < -0.05)

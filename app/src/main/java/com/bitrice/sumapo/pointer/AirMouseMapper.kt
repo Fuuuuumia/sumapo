@@ -6,6 +6,7 @@ import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.sign
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 // カーソルを動かす量（ラジアン相当．右・下が正）
 data class PointerAngles(val dx: Double, val dy: Double) {
@@ -32,6 +33,9 @@ data class PointerAngles(val dx: Double, val dy: Double) {
 //   - 速度は時間とともに 0 に戻す（加速していないときは速く戻す）
 //   - 速度が 0 に戻ったら，加速度が静かになるまで次の動きを受け付けない
 //     （減速や，センサーが重力を推定し直すときに尾を引く逆向きの加速度で引き戻されないように）
+//   - 回転している最中（と止めた直後）は平行移動を弱める
+//     回転中の加速度には，弧を描く遠心方向の加速度や重力の引き残しが混ざり，偽の平行移動になるため。
+//     手首のスナップは回転に任せ，腕ごとのスライドだけを加速度で拾う
 class AirMouseMapper(private val params: Params = Params()) {
 
     data class Params(
@@ -42,7 +46,13 @@ class AirMouseMapper(private val params: Params = Params()) {
         // これより小さい加速度は無視する（m/s²）
         val accelDeadZone: Double = 0.25,
         // これより大きい加速度で動き始める（m/s²）。accelDeadZone より大きくする
-        val startAccel: Double = 0.6,
+        val startAccel: Double = 1.0,
+        // 回転の速さ（rad/s）がこれ以下なら平行移動をそのまま使う
+        val rotationQuiet: Double = 0.4,
+        // 回転の速さ（rad/s）がこれ以上なら平行移動を使わない（間は smoothstep でつなぐ）
+        val rotationBusy: Double = 1.5,
+        // 回転を止めたあと，平行移動を弱めたままにする時間の目安（秒）
+        val rotationReleaseSec: Double = 0.3,
         // 動いているときに速度が 0 に戻る時定数（秒）
         val velocityTau: Double = 0.6,
         // 加速度がないときに速度が 0 に戻る時定数（秒）
@@ -59,10 +69,14 @@ class AirMouseMapper(private val params: Params = Params()) {
     private val lateral = AxisVelocity()
     private val vertical = AxisVelocity()
 
+    // 最近の回転の速さ（rad/s）。速くなったらすぐ上がり，止めるとゆっくり下がる
+    private var rotationLevel = 0.0
+
     fun reset() {
         hasHeading = false
         headingX = 0.0
         headingY = 1.0
+        rotationLevel = 0.0
         lateral.reset()
         vertical.reset()
     }
@@ -93,12 +107,19 @@ class AirMouseMapper(private val params: Params = Params()) {
         // 横に振ったら正面も一緒に回す
         rotateHeading(yawRate * dtSec)
 
+        // 回転の速さ（ひねりも含む）。止めた直後もしばらく高いままにする
+        val spin = sqrt(wx * wx + wy * wy + wz * wz)
+        rotationLevel = maxOf(spin, rotationLevel * exp(-dtSec / params.rotationReleaseSec))
+
         if (params.useTranslation && linearAccel != null) {
+            // 回転しているほど加速度を信用しない（1 → 0）
+            val t = ((rotationLevel - params.rotationQuiet) / (params.rotationBusy - params.rotationQuiet)).coerceIn(0.0, 1.0)
+            val trust = 1 - t * t * (3 - 2 * t)
             val ax = mulX(rotation, linearAccel)
             val ay = mulY(rotation, linearAccel)
             val az = mulZ(rotation, linearAccel)
-            val vRight = lateral.update(ax * rightX + ay * rightY, dtSec, params)
-            val vUp = vertical.update(az, dtSec, params)
+            val vRight = lateral.update((ax * rightX + ay * rightY) * trust, dtSec, params)
+            val vUp = vertical.update(az * trust, dtSec, params)
             dx += vRight * dtSec / params.armLength
             dy -= vUp * dtSec / params.armLength
         }
