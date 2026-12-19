@@ -50,7 +50,6 @@ internal fun SettingsMenu(
     Column(
         modifier = modifier
             .width(308.dp)
-            .background(SumapoColors.MenuFill, shape)
             .menuSurface(shape)
             .padding(8.dp)
             .verticalScroll(rememberScrollState()),
