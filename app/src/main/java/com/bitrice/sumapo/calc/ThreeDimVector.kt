@@ -13,7 +13,7 @@ data class ThreeDimVector(
     operator fun times(k: Double) = ThreeDimVector(x * k, y * k, z * k)
     operator fun div(k: Double) = ThreeDimVector(x / k, y / k, z / k)
     fun dot(v: ThreeDimVector): Double = x * v.x + y * v.y + z * v.z
-    fun cross(v: ThreeDimVector): ThreeDimVector = ThreeDimVector(y * v.z - z * v.y, z * v.x - z * v.y, x * v.y - y * v.x)
+    fun cross(v: ThreeDimVector): ThreeDimVector = ThreeDimVector(y * v.z - z * v.y, z * v.x - x * v.z, x * v.y - y * v.x)
     fun norm(): Double = sqrt(dot(this))
 
     fun normalized(): ThreeDimVector {

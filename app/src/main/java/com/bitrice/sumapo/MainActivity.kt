@@ -41,15 +41,13 @@ import android.view.WindowManager
 import android.widget.Toast
 
 /* ジャイロセンサ値取得用 */
-import android.hardware.Sensor
 import android.hardware.SensorManager
-import android.util.Log
 
 import com.bitrice.sumapo.input.VolumeKeyHandler
 import com.bitrice.sumapo.ui.theme.SumapoTheme
 import com.bitrice.sumapo.service.HidService
 import com.bitrice.sumapo.hid.KeyCode
-import com.bitrice.sumapo.input.GyroListener
+import com.bitrice.sumapo.input.GyroPointer
 import com.bitrice.sumapo.hid.KeyStroke
 import com.bitrice.sumapo.ui.SumapoApp
 
@@ -274,6 +272,7 @@ class MainActivity : ComponentActivity() {
                         onRightClick = service::sendRightClick,
                         onMouseMove = service::sendMouseMove,
                         onWheel = service::sendWheel,
+                        onPointerHold = gyroPointer::setActive,
                     )
                 }
             }
@@ -281,35 +280,24 @@ class MainActivity : ComponentActivity() {
         ensurePermissions()
     }
 
-    private val gyroListener = GyroListener()
     private val sensorManager by lazy {
         getSystemService(Context.SENSOR_SERVICE) as SensorManager
     }
 
-    /* 画面がビルドされた後, ジャイロセンサの値を読み取り */
-    override fun onResume(){
-        super.onResume()
-        val gyro = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE) // ジャイロを探す．TYPE_GYROSCOPEは回転率
-
-        if (gyro == null) {
-            Log.w("gyro", "ジャイロセンサの読み込み失敗")
-            return
-        }
-
-        val registered = sensorManager.registerListener(
-            gyroListener, gyro, SensorManager.SENSOR_DELAY_UI
-        )
-
-        Log.d("gyro", "Listener: $registered")
+    // 画面右端の縦長ボタンを押している間だけ，スマホの向きの変化でカーソルを動かす
+    private val gyroPointer by lazy {
+        GyroPointer(sensorManager) { dx, dy -> hidService?.sendMouseMove(dx, dy, false) }
     }
 
     override fun onPause() {
-        sensorManager.unregisterListener(gyroListener)
+        // 画面から離れたら，押したままの扱いにしない
+        gyroPointer.setActive(false)
         super.onPause()
     }
 
     //MainActivityの終了処理をオーバーライドし，HID Deviceから登録解除，プロキシの無効化
     override fun onDestroy(){
+        gyroPointer.release()
         //HidServiceとのバインドを解除
         if (hidService != null) {
             unbindService(connection)

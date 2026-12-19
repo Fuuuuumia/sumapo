@@ -34,6 +34,8 @@ fun SumapoApp(
     onRightClick: () -> Unit,
     onMouseMove: (Int, Int, Boolean) -> Unit,
     onWheel: (Int, Int, Boolean) -> Unit,
+    // ポインター召喚ボタンを押した（true）・離した（false）
+    onPointerHold: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val connected = connectionState is HidConnectionState.Connected
@@ -44,6 +46,9 @@ fun SumapoApp(
     val padPreferences = rememberPadPreferences()
 
     LaunchedEffect(connectionState) { state.onConnectionChanged(connected) }
+    // レーザーを出している間（ボタンを押している間）だけ，ジャイロでカーソルを動かす
+    // 未接続・ソフトの切り替え・接続が切れたときも pointerActive が false になるので，ここに合わせれば止まる
+    LaunchedEffect(state.pointerActive) { onPointerHold(state.pointerActive) }
     BackHandler(enabled = state.canGoBack) { state.goBack() }
 
     val onEvent: (UiEvent) -> Unit = { event ->

@@ -52,7 +52,9 @@ class SumapoAppState(openHostMenu: Boolean) {
 
     private var cursorMode by mutableStateOf(false)
     private var panelTab by mutableStateOf<PresenterTab?>(null)
-    private var pointerActive by mutableStateOf(false)
+    // ポインター召喚ボタンを押している（この間だけジャイロでカーソルを動かす）
+    var pointerActive by mutableStateOf(false)
+        private set
 
     private var activeActions by mutableStateOf(emptySet<SlideAction>())
 
