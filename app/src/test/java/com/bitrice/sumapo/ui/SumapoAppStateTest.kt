@@ -167,4 +167,117 @@ class SumapoAppStateTest {
         assertEquals(ui, restored.presenterUiState(ConnectionInfo()))
         assertEquals(state.memo, restored.memo)
     }
+
+    @Test
+    fun `ポインター切替は PowerPoint では Ctrl+L を1回送る`() {
+        send(UiEvent.SelectApp(SlideApp.POWERPOINT), UiEvent.PointerToggle)
+
+        assertEquals(listOf(KeyStroke(KeyCode.L, KeyModifier.CTRL)), sent)
+        assertEquals(0, notConnectedCount)
+    }
+
+    @Test
+    fun `ポインター切替は Google Slides では L を1回送る`() {
+        send(UiEvent.SelectApp(SlideApp.GOOGLE_SLIDES), UiEvent.PointerToggle)
+
+        assertEquals(listOf(KeyStroke(KeyCode.L)), sent)
+        assertEquals(0, notConnectedCount)
+    }
+
+    @Test
+    fun `ポインター切替は Canva では何も送らない`() {
+        send(UiEvent.SelectApp(SlideApp.CANVA), UiEvent.PointerToggle)
+
+        assertEquals(emptyList<KeyStroke>(), sent)
+    }
+
+    @Test
+    fun `未接続でポインター切替を押すと，何も送らず未接続を知らせる`() {
+        send(UiEvent.PointerToggle, connected = false)
+
+        assertEquals(emptyList<KeyStroke>(), sent)
+        assertEquals(1, notConnectedCount)
+    }
+
+    @Test
+    fun `ポインター切替の前後で画面の状態は変わらない`() {
+        SlideApp.entries.forEach { app ->
+            send(UiEvent.SelectApp(app))
+            val before = ui
+            send(UiEvent.PointerToggle)
+            assertEquals(before, ui)
+            assertFalse(ui.pointerActive)
+        }
+
+        // 縦長のボタンでポインターを出している間に押しても，表示中のまま変わらない
+        send(UiEvent.SelectApp(SlideApp.POWERPOINT), UiEvent.PointerPress(true))
+        val pressed = ui
+        send(UiEvent.PointerToggle)
+        assertEquals(pressed, ui)
+        assertTrue(ui.pointerActive)
+    }
+
+    @Test
+    fun `切替がオンの間は，縦長のボタンを押しても離してもポインターを出したままにする`() {
+        SlideApp.entries.filter { it != SlideApp.CANVA }.forEach { app ->
+            send(UiEvent.SelectApp(app), UiEvent.PointerToggle)
+            sent.clear()
+
+            send(UiEvent.PointerPress(true))
+            assertTrue(ui.pointerActive)
+            send(UiEvent.PointerPress(false))
+            assertFalse(ui.pointerActive)
+            assertEquals(emptyList<KeyStroke>(), sent)
+
+            send(UiEvent.PointerToggle)
+        }
+    }
+
+    @Test
+    fun `切替をオフに戻すと，縦長のボタンは押している間だけ出す`() {
+        send(UiEvent.SelectApp(SlideApp.POWERPOINT), UiEvent.PointerToggle, UiEvent.PointerToggle)
+        send(UiEvent.PointerPress(true), UiEvent.PointerPress(false))
+
+        val on = KeyStroke(KeyCode.L, KeyModifier.CTRL)
+        val off = KeyStroke(KeyCode.A, KeyModifier.CTRL)
+        assertEquals(listOf(on, off, on, off), sent)
+    }
+
+    @Test
+    fun `縦長のボタンを押している間に切り替えると，離したときに反映する`() {
+        send(UiEvent.SelectApp(SlideApp.POWERPOINT))
+        send(UiEvent.PointerPress(true), UiEvent.PointerToggle, UiEvent.PointerPress(false))
+        assertEquals(listOf(KeyStroke(KeyCode.L, KeyModifier.CTRL)), sent)
+
+        send(UiEvent.PointerPress(true), UiEvent.PointerToggle)
+        assertEquals(1, sent.size)
+        send(UiEvent.PointerPress(false))
+        assertEquals(KeyStroke(KeyCode.A, KeyModifier.CTRL), sent.last())
+        assertEquals(2, sent.size)
+    }
+
+    @Test
+    fun `ソフトを変えると，切替で出したポインターを消してオフに戻す`() {
+        send(UiEvent.SelectApp(SlideApp.POWERPOINT), UiEvent.PointerToggle)
+        // 同じソフトを選び直しても変わらない
+        send(UiEvent.SelectApp(SlideApp.POWERPOINT))
+        assertEquals(1, sent.size)
+
+        send(UiEvent.SelectApp(SlideApp.GOOGLE_SLIDES))
+        assertEquals(KeyStroke(KeyCode.A, KeyModifier.CTRL), sent.last())
+        sent.clear()
+
+        send(UiEvent.PointerPress(true), UiEvent.PointerPress(false))
+        assertEquals(List(2) { KeyStroke(KeyCode.L) }, sent)
+    }
+
+    @Test
+    fun `切断したら切替もオフに戻す`() {
+        send(UiEvent.PointerToggle)
+        state.onConnectionChanged(connected = false)
+        sent.clear()
+
+        send(UiEvent.PointerPress(true), UiEvent.PointerPress(false))
+        assertEquals(List(2) { KeyStroke(KeyCode.L) }, sent)
+    }
 }

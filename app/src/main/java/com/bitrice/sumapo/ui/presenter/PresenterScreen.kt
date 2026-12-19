@@ -1,10 +1,13 @@
 package com.bitrice.sumapo.ui.presenter
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -118,11 +121,22 @@ fun PresenterScreen(
             )
         }
 
-        // ストップウォッチ
-        StopwatchPill(
-            state = stopwatch,
-            modifier = Modifier.padding(start = 12.dp, top = 68.dp),
-        )
+        // ストップウォッチとポインター切替
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 12.dp, top = 68.dp)
+                .height(46.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            StopwatchPill(state = stopwatch)
+            PointerToggleButton(
+                enabled = state.pointerEnabled,
+                connected = state.connection.status == ConnectionStatus.CONNECTED,
+                onClick = { onEvent(UiEvent.PointerToggle) },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+            )
+        }
 
         // パネル（外をタップしたら閉じる）
         if (panel != null) {

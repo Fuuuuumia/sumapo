@@ -22,6 +22,9 @@ sealed interface UiEvent {
     // ポインター召喚ボタンを押した（true）・離した（false）
     data class PointerPress(val pressed: Boolean) : UiEvent
 
+    // ポインター切替ボタンを押した（もう一度押すまでポインターを出したままにする）
+    data object PointerToggle : UiEvent
+
     // 下部タブとパネル
     data class TabClick(val tab: PresenterTab) : UiEvent
 

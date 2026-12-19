@@ -44,6 +44,9 @@ object SumapoIcons {
     // ページ送り
     val ChevronLeft = stroked("M15 6l-6 6 6 6", width = 2.6f)
     val ChevronRight = stroked("M9 6l6 6-6 6", width = 2.6f)
+
+    // ポインター切替（⇄）
+    val Swap = stroked("M7 7h13M16 3l4 4-4 4M17 17H4M8 13l-4 4 4 4", width = 2.2f)
 }
 
 private fun icon(block: ImageVector.Builder.() -> Unit): ImageVector =

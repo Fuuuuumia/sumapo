@@ -54,7 +54,13 @@ class SumapoAppState(hostListOpen: Boolean) {
 
     private var cursorMode by mutableStateOf(false)
     private var panelTab by mutableStateOf<PresenterTab?>(null)
-    private var pointerActive by mutableStateOf(false)
+
+    // ポインター召喚ボタンを押している
+    var pointerActive by mutableStateOf(false)
+        private set
+
+    // 切替ボタンでポインターを出したままにしている。PC 側の状態は分からないので，送ったキーから推測している
+    private var pointerToggled = false
 
     // オンにしている操作（ぼかしなど）。PC 側の状態は分からないので，送ったキーから推測している
     private var activeActions by mutableStateOf(emptySet<SlideAction>())
@@ -92,7 +98,10 @@ class SumapoAppState(hostListOpen: Boolean) {
             is UiEvent.SelectApp -> {
                 // 前のソフトのポインターを出したままにしない
                 releasePointer(sendKey)
-                if (event.app != app) activeActions = emptySet()
+                if (event.app != app) {
+                    if (pointerToggled) togglePointer(sendKey)
+                    activeActions = emptySet()
+                }
                 app = event.app
                 openMenu = null
             }
@@ -108,9 +117,15 @@ class SumapoAppState(hostListOpen: Boolean) {
                 !event.pressed -> releasePointer(sendKey)
                 !connected -> onNotConnected()
                 else -> app.shortcuts[SlideAction.LASER]?.let {
-                    sendKey(it.on)
+                    // ON と OFF が同じキーのソフトがあるので，すでに出ているときに送ると消えてしまう
+                    if (!pointerToggled) sendKey(it.on)
                     pointerActive = true
                 }
+            }
+
+            UiEvent.PointerToggle -> when {
+                !connected -> onNotConnected()
+                else -> togglePointer(sendKey)
             }
 
             is UiEvent.TabClick -> {
@@ -137,6 +152,7 @@ class SumapoAppState(hostListOpen: Boolean) {
             hostListOpen = false
         } else {
             pointerActive = false
+            pointerToggled = false
             activeActions = emptySet()
         }
     }
@@ -164,7 +180,16 @@ class SumapoAppState(hostListOpen: Boolean) {
     private fun releasePointer(sendKey: (KeyStroke) -> Unit) {
         if (!pointerActive) return
         pointerActive = false
-        app.shortcuts[SlideAction.LASER]?.off?.let(sendKey)
+        // 切替ボタンで出しているなら，離しても出したままにする
+        if (!pointerToggled) app.shortcuts[SlideAction.LASER]?.off?.let(sendKey)
+    }
+
+    private fun togglePointer(sendKey: (KeyStroke) -> Unit) {
+        val laser = app.shortcuts[SlideAction.LASER] ?: return
+        pointerToggled = !pointerToggled
+        // 縦長のボタンを押している間は出たままなので，キーは離したときに必要なら送る
+        if (pointerActive) return
+        sendKey(if (pointerToggled) laser.on else laser.off ?: laser.on)
     }
 
     private fun runAction(action: SlideAction, sendKey: (KeyStroke) -> Unit) {
