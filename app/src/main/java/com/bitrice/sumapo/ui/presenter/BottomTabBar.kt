@@ -11,6 +11,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,10 +24,13 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bitrice.sumapo.slide.SlideApp
+import com.bitrice.sumapo.ui.control.performPadClickFeedback
 import com.bitrice.sumapo.ui.theme.SumapoColors
 import com.bitrice.sumapo.ui.theme.glass
 
@@ -40,13 +45,37 @@ fun BottomTabBar(
     disabled: Set<PresenterTab>,
     panelOpen: Boolean,
     onSelect: (PresenterTab) -> Unit,
+    // タブのパネルに並ぶ行の数
+    itemCount: (PresenterTab) -> Int,
+    onSlide: (PresenterTab, Int?) -> Unit,
+    onSlideEnd: () -> Unit,
+    onSlideCancel: () -> Unit,
     cursorMode: Boolean = selected == PresenterTab.CURSOR,
     modifier: Modifier = Modifier,
 ) {
     val tabs = app.tabs
+    val view = LocalView.current
+    // スライドの途中で再コンポーズされても，最新の値を使う
+    val currentTabs by rememberUpdatedState(tabs.map { it.id })
+    val currentDisabled by rememberUpdatedState(disabled)
+    val currentItemCount by rememberUpdatedState(itemCount)
+    val currentOnSlide by rememberUpdatedState(onSlide)
+    val currentOnSlideEnd by rememberUpdatedState(onSlideEnd)
+    val currentOnSlideCancel by rememberUpdatedState(onSlideCancel)
     Row(
         modifier = modifier
             .height(64.dp)
+            .pointerInput(view) {
+                detectTabSlide(
+                    tabs = { currentTabs },
+                    disabled = { currentDisabled },
+                    itemCount = { currentItemCount(it) },
+                    onStep = { view.performPadClickFeedback() },
+                    onSlide = { tab, item -> currentOnSlide(tab, item) },
+                    onEnd = { currentOnSlideEnd() },
+                    onCancel = { currentOnSlideCancel() },
+                )
+            }
             .glass(RoundedCornerShape(32.dp))
             .padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),

@@ -151,6 +151,10 @@ fun PresenterScreen(
             disabled = state.disabledTabs,
             panelOpen = panel != null,
             onSelect = { onEvent(UiEvent.TabClick(it)) },
+            itemCount = { state.app.panelActions(it).size },
+            onSlide = { tab, item -> onEvent(UiEvent.Slide(tab, item)) },
+            onSlideEnd = { onEvent(UiEvent.SlideEnd) },
+            onSlideCancel = { onEvent(UiEvent.SlideCancel) },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()

@@ -10,11 +10,15 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,6 +29,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bitrice.sumapo.ui.theme.SumapoColors
+
+// 1行の高さ。スライドで行を選ぶ計算（TabSlide.kt）でも使う
+internal val PanelRowHeight = 44.dp
 
 // パネルの1行
 data class PanelItem(
@@ -103,10 +110,16 @@ private fun PanelRow(item: PanelItem, focused: Boolean, onClick: () -> Unit) {
         item.active -> SumapoColors.White12
         else -> Color.Transparent
     }
+    // 画面が小さくて隠れている行を選んだら，見える位置までスクロールする
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(focused) {
+        if (focused) requester.bringIntoView()
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .bringIntoViewRequester(requester)
+            .height(PanelRowHeight)
             .clip(RoundedCornerShape(12.dp))
             .background(background)
             .clickable(onClick = onClick)
