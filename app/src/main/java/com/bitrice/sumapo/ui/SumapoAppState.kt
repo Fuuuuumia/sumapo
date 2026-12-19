@@ -54,7 +54,6 @@ class SumapoAppState(openHostMenu: Boolean) {
     private var panelTab by mutableStateOf<PresenterTab?>(null)
     private var pointerActive by mutableStateOf(false)
 
-    // オンにしている操作（ぼかしなど）。PC 側の状態は分からないので，送ったキーから推測している
     private var activeActions by mutableStateOf(emptySet<SlideAction>())
 
     fun presenterUiState(connection: ConnectionInfo) = PresenterUiState(
@@ -185,15 +184,11 @@ class SumapoAppState(openHostMenu: Boolean) {
             activeActions -= action
         } else {
             sendKey(shortcut.on)
-            // 黒画面と白画面は同時にはオンにならない
-            if (action in ScreenActions) activeActions -= ScreenActions
             activeActions += action
         }
     }
 
     companion object {
-        private val ScreenActions = setOf(SlideAction.BLACK_SCREEN, SlideAction.WHITE_SCREEN)
-
         // 画面が作り直されても（ダークモードの切り替えなど）メモや表示を失わないように保存する
         val Saver = listSaver<SumapoAppState, Any>(
             save = {

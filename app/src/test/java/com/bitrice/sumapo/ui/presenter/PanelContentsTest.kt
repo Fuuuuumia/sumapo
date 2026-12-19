@@ -10,9 +10,16 @@ class PanelContentsTest {
 
     @Test
     fun `使えるキーがないタブだけを無効にする`() {
-        assertEquals(setOf(PresenterTab.SCREEN), SlideApp.CANVA.disabledTabs())
+        assertEquals(emptySet<PresenterTab>(), SlideApp.CANVA.disabledTabs())
         assertEquals(setOf(PresenterTab.TIMER, PresenterTab.EFFECT), SlideApp.POWERPOINT.disabledTabs())
-        assertNull(SlideApp.CANVA.panelState(PresenterTab.SCREEN, emptySet()))
+        assertNull(SlideApp.POWERPOINT.panelState(PresenterTab.TIMER, emptySet()))
+    }
+
+    @Test
+    fun `Canvaの画面タブにはぼかしとカーテンコールを並べる`() {
+        val items = SlideApp.CANVA.panelState(PresenterTab.SCREEN, emptySet())!!.items
+
+        assertEquals(listOf(PanelItem("ぼかし", "B"), PanelItem("カーテンコール", "U")), items)
     }
 
     @Test
@@ -24,9 +31,9 @@ class PanelContentsTest {
 
     @Test
     fun `オンの操作は解除と表示する`() {
-        val items = SlideApp.CANVA.panelState(PresenterTab.EFFECT, setOf(SlideAction.BLUR))!!.items
+        val items = SlideApp.CANVA.panelState(PresenterTab.EFFECT, setOf(SlideAction.QUIET))!!.items
 
-        assertEquals(PanelItem("ぼかし（解除）", "B", active = true), items.first())
-        assertEquals(PanelItem("クワイエット", "Q"), items[1])
+        assertEquals(PanelItem("クワイエット（解除）", "Q", active = true), items.first())
+        assertEquals(PanelItem("バブル", "O"), items[1])
     }
 }

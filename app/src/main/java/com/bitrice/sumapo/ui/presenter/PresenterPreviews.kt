@@ -41,8 +41,8 @@ private val sampleState = PresenterUiState(
 private val screenPanel = PanelState(
     title = "画面",
     items = listOf(
-        PanelItem("画面を黒くする", "?"),
-        PanelItem("画面を白くする", "?"),
+        PanelItem("ぼかし", "B"),
+        PanelItem("カーテンコール", "U"),
     ),
     focusedIndex = 0,
 )
@@ -56,16 +56,14 @@ private val timerPanel = PanelState(
 private val effectPanel = PanelState(
     title = "演出（マジックショートカット）",
     items = listOf(
-        PanelItem("ぼかし（解除）", "B", active = true),
-        PanelItem("クワイエット", "Q"),
+        PanelItem("クワイエット（解除）", "Q", active = true),
         PanelItem("バブル", "O"),
         PanelItem("紙吹雪", "C"),
         PanelItem("ドラムロール", "D"),
-        PanelItem("カーテンコール", "U"),
         PanelItem("マイクドロップ", "M"),
         PanelItem("ジングルベル", "?"),
     ),
-    focusedIndex = 3,
+    focusedIndex = 2,
 )
 
 @Composable
@@ -135,7 +133,7 @@ private fun Preview05PanelEffect() = Presenter(
 @Preview(name = "使えないタブ（グレーアウト）", widthDp = 390, heightDp = 844)
 @Composable
 private fun PreviewDisabledTab() =
-    Presenter(sampleState.copy(selectedTab = PresenterTab.TIMER, disabledTabs = setOf(PresenterTab.SCREEN)))
+    Presenter(sampleState.copy(app = SlideApp.POWERPOINT, disabledTabs = SlideApp.POWERPOINT.disabledTabs()))
 
 @Preview(name = "07 ポインター召喚中", widthDp = 390, heightDp = 844)
 @Composable
