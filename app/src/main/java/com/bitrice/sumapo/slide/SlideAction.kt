@@ -8,7 +8,6 @@ enum class SlideAction(val label: String) {
     LAST("最後のスライド"),
 
     // ポインター
-    LASER("レーザー"),
     POINTER_MODE("ポインターにする"),
     CURSOR_MODE("カーソルにする"),
 

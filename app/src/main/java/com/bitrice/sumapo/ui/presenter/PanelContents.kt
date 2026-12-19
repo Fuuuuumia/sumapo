@@ -30,7 +30,7 @@ fun SlideApp.panelState(tab: PresenterTab, active: Set<SlideAction>): PanelState
             val isActive = action in active
             PanelItem(
                 label = if (isActive) "${action.label}（解除）" else action.label,
-                keyHint = shortcuts.getValue(action).on.hint,
+                keyHint = shortcuts.getValue(action).hint,
                 active = isActive,
             )
         },

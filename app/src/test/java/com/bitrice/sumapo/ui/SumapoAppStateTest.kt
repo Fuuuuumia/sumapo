@@ -137,30 +137,17 @@ class SumapoAppStateTest {
     }
 
     @Test
-    fun `ポインターは押している間だけ出す`() {
-        send(UiEvent.SelectApp(SlideApp.POWERPOINT), UiEvent.PointerPress(true))
-        assertTrue(ui.pointerActive)
-
-        send(UiEvent.PointerPress(false))
-        assertFalse(ui.pointerActive)
-        assertEquals(
-            listOf(KeyStroke(KeyCode.L, KeyModifier.CTRL), KeyStroke(KeyCode.A, KeyModifier.CTRL)),
-            sent,
-        )
-    }
-
-    @Test
-    fun `押している間に切断したら，離しても解除キーを送らない`() {
+    fun `ポインター押下中に切断すると押下状態が解除される`() {
         send(UiEvent.PointerPress(true))
         state.onConnectionChanged(connected = false)
+        assertFalse(ui.pointerActive)
         send(UiEvent.PointerPress(false), connected = false)
-
-        assertEquals(listOf(KeyStroke(KeyCode.L)), sent)
+        assertTrue(sent.isEmpty())
     }
 
     @Test
-    fun `Canvaとデスクトップではキーを送らずポインターの押下状態を更新する`() {
-        for (app in listOf(SlideApp.CANVA, SlideApp.DESKTOP)) {
+    fun `全モードでキーを送らずポインターの押下状態を更新する`() {
+        for (app in SlideApp.entries) {
             send(UiEvent.SelectApp(app), UiEvent.PointerPress(true))
             assertTrue(ui.pointerActive)
             send(UiEvent.PointerPress(false))
