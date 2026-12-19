@@ -67,6 +67,23 @@ class SumapoAppStateTest {
     }
 
     @Test
+    fun `スライド移動は表示項目に対応したキーを送る`() {
+        for (app in listOf(SlideApp.POWERPOINT, SlideApp.GOOGLE_SLIDES)) {
+            send(UiEvent.SelectApp(app))
+            for (key in listOf(KeyCode.HOME, KeyCode.END)) {
+                send(UiEvent.TabClick(PresenterTab.SLIDES))
+                val index = ui.panel!!.items.indexOfFirst {
+                    it.keyHint == if (key == KeyCode.HOME) "Home" else "End"
+                }
+                send(UiEvent.PanelItemClick(index))
+                assertEquals(listOf(KeyStroke(key)), sent)
+                assertNull(ui.panel)
+                sent.clear()
+            }
+        }
+    }
+
+    @Test
     fun `ポインターは押している間だけ出す`() {
         send(UiEvent.SelectApp(SlideApp.POWERPOINT), UiEvent.PointerPress(true))
         assertTrue(ui.pointerActive)
@@ -89,11 +106,29 @@ class SumapoAppStateTest {
     }
 
     @Test
-    fun `ポインターのキーがないソフトでは使えない`() {
-        send(UiEvent.SelectApp(SlideApp.CANVA), UiEvent.PointerPress(true), UiEvent.PointerPress(false))
+    fun `Canvaとデスクトップではキーを送らずポインターの押下状態を更新する`() {
+        for (app in listOf(SlideApp.CANVA, SlideApp.DESKTOP)) {
+            send(UiEvent.SelectApp(app), UiEvent.PointerPress(true))
+            assertTrue(ui.pointerActive)
+            send(UiEvent.PointerPress(false))
+            assertFalse(ui.pointerActive)
+        }
+        assertTrue(sent.isEmpty())
+    }
 
-        assertFalse(ui.pointerEnabled)
-        assertEquals(emptyList<KeyStroke>(), sent)
+    @Test
+    fun `デスクトップではカーソルだけが使える`() {
+        send(UiEvent.SelectApp(SlideApp.DESKTOP))
+        val disabled = setOf(PresenterTab.SCREEN, PresenterTab.TIMER, PresenterTab.EFFECT)
+        assertEquals(disabled, ui.disabledTabs)
+        for (tab in disabled) {
+            send(UiEvent.TabClick(tab))
+            assertNull(ui.panel)
+            assertNull(ui.selectedTab)
+        }
+        send(UiEvent.TabClick(PresenterTab.CURSOR))
+        assertTrue(ui.cursorMode)
+        assertTrue(sent.isEmpty())
     }
 
     @Test

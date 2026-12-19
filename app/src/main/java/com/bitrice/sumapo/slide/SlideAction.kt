@@ -4,8 +4,8 @@ enum class SlideAction(val label: String) {
     // ページ移動
     NEXT("次へ"),
     PREV("前へ"),
-    FIRST("最初へ"),
-    LAST("最後へ"),
+    FIRST("最初のスライド"),
+    LAST("最後のスライド"),
 
     // ポインター
     LASER("レーザー"),

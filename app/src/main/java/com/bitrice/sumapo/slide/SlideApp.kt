@@ -51,4 +51,6 @@ enum class SlideApp(val label: String, val shortcuts: Map<SlideAction, Shortcut>
         SlideAction.CURTAIN_CALL to Shortcut(KeyStroke(KeyCode.U)),
         SlideAction.MIC_DROP to Shortcut(KeyStroke(KeyCode.M)),
     )),
+
+    DESKTOP("desktop", emptyMap()),
 }

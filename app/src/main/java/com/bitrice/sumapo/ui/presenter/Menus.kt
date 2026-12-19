@@ -203,7 +203,7 @@ fun AppSelectMenu(
             .padding(6.dp),
     ) {
         Text(
-            text = "スライドソフト（プロファイル）",
+            text = "プロファイル",
             color = SumapoColors.TextSecondary,
             fontSize = 11.sp,
             modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 4.dp),
@@ -232,7 +232,7 @@ fun AppSelectMenu(
 }
 
 // モックの並び順
-private val menuOrder = listOf(SlideApp.CANVA, SlideApp.POWERPOINT, SlideApp.GOOGLE_SLIDES)
+private val menuOrder = listOf(SlideApp.CANVA, SlideApp.POWERPOINT, SlideApp.GOOGLE_SLIDES, SlideApp.DESKTOP)
 
 // メニューの外側をタップしたら閉じるための透明な面
 @Composable

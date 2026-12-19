@@ -62,7 +62,6 @@ class SumapoAppState(openHostMenu: Boolean) {
         openMenu = openMenu,
         memoPages = memoPages,
         memoPageIndex = memoPageIndex,
-        pointerEnabled = SlideAction.LASER in app.shortcuts,
         pointerActive = pointerActive,
         selectedTab = panelTab ?: PresenterTab.CURSOR.takeIf { cursorMode },
         cursorMode = cursorMode,
@@ -88,6 +87,7 @@ class SumapoAppState(openHostMenu: Boolean) {
                 releasePointer(sendKey)
                 if (event.app != app) activeActions = emptySet()
                 app = event.app
+                panelTab = null
                 openMenu = null
             }
             UiEvent.ToggleEditMode -> {
@@ -108,8 +108,8 @@ class SumapoAppState(openHostMenu: Boolean) {
             is UiEvent.PointerPress -> when {
                 !event.pressed -> releasePointer(sendKey)
                 !connected -> onNotConnected()
-                else -> app.shortcuts[SlideAction.LASER]?.let {
-                    sendKey(it.on)
+                else -> {
+                    app.shortcuts[SlideAction.LASER]?.on?.let(sendKey)
                     pointerActive = true
                 }
             }
@@ -119,7 +119,7 @@ class SumapoAppState(openHostMenu: Boolean) {
                     cursorMode = !cursorMode
                     panelTab = null
                 } else {
-                    panelTab = event.tab.takeIf { it != panelTab }
+                    panelTab = event.tab.takeIf { it != panelTab && app.panelActions(it).isNotEmpty() }
                 }
             }
             is UiEvent.PanelItemClick -> {
@@ -213,7 +213,9 @@ class SumapoAppState(openHostMenu: Boolean) {
                         selection = TextRange(saved[3] as Int, saved[4] as Int),
                     )
                     requestedPage = saved[5] as Int
-                    panelTab = PresenterTab.entries.find { it.opensPanel && it.name == saved[6] }
+                    panelTab = PresenterTab.entries.find {
+                        it.name == saved[6] && app.panelActions(it).isNotEmpty()
+                    }
                     cursorMode = saved.getOrNull(8) as? Boolean ?: (saved[6] == PresenterTab.CURSOR.name)
                     val active = (saved[7] as String).split(",")
                     activeActions = SlideAction.entries.filter { it.name in active }.toSet()
