@@ -41,7 +41,7 @@ fun ShortcutButton(
             ) {
                 row.forEach { action ->
                     FilledTonalButton(
-                        onClick = { onPress(app.shortcuts.getValue(action).on) },
+                        onClick = { onPress(app.shortcuts.getValue(action)) },
                         modifier = Modifier.weight(1f),
                     ) {
                         Text(action.label)

@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.bitrice.sumapo.ui.theme.SumapoColors
 import com.bitrice.sumapo.ui.theme.glass
 
-// 画面端の縦長ボタン。押している間だけレーザーポインターを出す
+// 画面端の縦長ボタン。押している間だけジャイロでポインターを操作する
 //
 // 押したとき onPressChange(true)，離したとき（指が画面外に出て取り消されたときも）onPressChange(false)。
 // 押したまま指を動かしてもポインターは動かさない（移動はジャイロで行う）
