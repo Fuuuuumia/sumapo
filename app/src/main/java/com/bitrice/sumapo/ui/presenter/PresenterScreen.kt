@@ -56,6 +56,7 @@ fun PresenterScreen(
     settingsMenu: @Composable (Modifier) -> Unit = {},
     // カーソルタブを選んだとき，メモの代わりに出す操作部品
     cursorPad: @Composable (Modifier) -> Unit = {},
+    hostMenu: @Composable (Modifier) -> Unit = {},
 ) {
     val cursorMode = state.cursorMode
     val panel = state.panel?.takeIf { state.selectedTab?.opensPanel == true }
@@ -166,6 +167,7 @@ fun PresenterScreen(
             editing = false,
             settingsMenu = settingsMenu,
             onEvent = onEvent,
+            hostMenu = hostMenu,
         )
     }
 }

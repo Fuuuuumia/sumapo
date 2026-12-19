@@ -3,11 +3,6 @@ package com.bitrice.sumapo.ui
 import android.bluetooth.BluetoothDevice
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -15,15 +10,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.bitrice.sumapo.hid.KeyStroke
 import com.bitrice.sumapo.service.HidConnectionState
-import com.bitrice.sumapo.ui.presenter.SettingsMenu
 import com.bitrice.sumapo.ui.control.Trackpad
 import com.bitrice.sumapo.ui.control.rememberPadPreferences
 import com.bitrice.sumapo.ui.edit.EditModeScreen
+import com.bitrice.sumapo.ui.presenter.HostSelectMenu
 import com.bitrice.sumapo.ui.presenter.PresenterScreen
+import com.bitrice.sumapo.ui.presenter.SettingsMenu
 import com.bitrice.sumapo.ui.presenter.rememberStopwatchState
 import com.bitrice.sumapo.ui.presenter.toConnectionInfo
 
-// アプリの画面全体。接続先の一覧・発表者モード・編集モードを切り替える
+// アプリの画面全体。発表者モード・編集モードを切り替える
 @Composable
 fun SumapoApp(
     connectionState: HidConnectionState,
@@ -70,25 +66,23 @@ fun SumapoApp(
         )
     }
 
-    when {
-        state.hostListOpen -> Scaffold(
-            topBar = {
-                TextButton(onClick = state::goBack, modifier = Modifier.statusBarsPadding()) {
-                    Text("← 発表者画面へ")
-                }
+    // 接続先メニューの中身。データと HidService の関数はここにしかないので，ここで作る
+    val hostMenu: @Composable (Modifier) -> Unit = { modifier ->
+        HostSelectMenu(
+            hosts = remember(connectionState) { hostCandidates() },
+            state = connectionState,
+            autoConnectAddress = autoConnectAddress,
+            onSelect = onConnect,
+            onToggleAutoConnect = onToggleAutoConnect,
+            onPairRequest = {
+                onEvent(UiEvent.DismissMenu)
+                onPairRequest()
             },
-        ) { innerPadding ->
-            HostListScreen(
-                hosts = remember(connectionState) { hostCandidates() },
-                state = connectionState,
-                autoConnectAddress = autoConnectAddress,
-                onToggleAutoConnect = onToggleAutoConnect,
-                onSelect = onConnect,
-                onPairRequest = onPairRequest,
-                modifier = Modifier.padding(innerPadding),
-            )
-        }
+            modifier = modifier,
+        )
+    }
 
+    when {
         state.editing -> EditModeScreen(
             memo = state.memo,
             onMemoChange = { state.memo = it },
@@ -103,6 +97,7 @@ fun SumapoApp(
                 state = presenter,
                 onEvent = onEvent,
                 settingsMenu = settingsMenu,
+                hostMenu = hostMenu,
                 stopwatch = stopwatch,
                 cursorPad = { modifier ->
                     Trackpad(

@@ -17,11 +17,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
 import com.bitrice.sumapo.slide.SlideApp
 import com.bitrice.sumapo.ui.component.AppBadge
 import com.bitrice.sumapo.ui.component.SumapoIcons
@@ -132,13 +135,26 @@ private fun AppSelector(app: SlideApp, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         AppBadge(app)
-        Text(
-            text = app.label,
-            color = SumapoColors.TextPrimary,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-        )
-        Icon(SumapoIcons.ChevronDown, contentDescription = "ソフトを選ぶ", tint = SumapoColors.TextPrimary, modifier = Modifier.size(12.dp))
+        Box {
+            SlideApp.entries.forEach {
+                Text(
+                    text = it.label,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .alpha(0f)
+                        .clearAndSetSemantics {},
+                )
+            }
+            Text(
+                text = app.label,
+                color = SumapoColors.TextPrimary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
+        }
+        Icon(SumapoIcons.ChevronDown, contentDescription = "プロファイルを選択", tint = SumapoColors.TextPrimary, modifier = Modifier.size(12.dp))
     }
 }

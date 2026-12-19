@@ -210,7 +210,7 @@ class MainActivity : ComponentActivity() {
     private fun startHidService() {
         Toast.makeText(
             this,
-            "権限ゲット＋HIDサービす起動",
+            "権限ゲット＋HIDサービス起動",
             Toast.LENGTH_SHORT
         ).show()
         val intent = Intent(this, HidService::class.java)

@@ -57,7 +57,7 @@ class SumapoAppStateTest {
         assertNull(ui.selectedTab)
     }
 
-    private val state = SumapoAppState(hostListOpen = false)
+    private val state = SumapoAppState(openHostMenu = false)
     private val sent = mutableListOf<KeyStroke>()
     private var notConnectedCount = 0
     private val ui get() = state.presenterUiState(ConnectionInfo())
@@ -141,10 +141,11 @@ class SumapoAppStateTest {
     }
 
     @Test
-    fun `接続したら一覧を閉じ，戻るは手前から閉じる`() {
+    fun `接続したら接続先メニューを閉じ，戻るは手前から閉じる`() {
         send(UiEvent.HostClick)
+        assertEquals(TopBarMenu.HOST_SELECT, state.openMenu)
         state.onConnectionChanged(connected = true)
-        assertFalse(state.hostListOpen)
+        assertNull(state.openMenu)
 
         send(UiEvent.ToggleEditMode, UiEvent.MoreClick)
         assertEquals(TopBarMenu.MORE, state.openMenu)

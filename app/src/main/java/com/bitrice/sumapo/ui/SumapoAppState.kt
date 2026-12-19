@@ -27,11 +27,7 @@ import com.bitrice.sumapo.ui.presenter.panelState
 
 // アプリ全体の画面の状態。UiEvent を受け取って状態を変え，必要ならキーを送る
 @Stable
-class SumapoAppState(hostListOpen: Boolean) {
-
-    // 接続先の一覧を開いている
-    var hostListOpen by mutableStateOf(hostListOpen)
-        private set
+class SumapoAppState(openHostMenu: Boolean) {
 
     // 編集モード
     var editing by mutableStateOf(false)
@@ -41,7 +37,8 @@ class SumapoAppState(hostListOpen: Boolean) {
     var app by mutableStateOf(SlideApp.GOOGLE_SLIDES)
         private set
 
-    var openMenu by mutableStateOf<TopBarMenu?>(null)
+    // 未接続で起動したときは，接続先メニューを開いた状態から始める
+    var openMenu by mutableStateOf(if (openHostMenu) TopBarMenu.HOST_SELECT else null)
         private set
 
     // 発表者メモ（Markdown）
@@ -82,10 +79,7 @@ class SumapoAppState(hostListOpen: Boolean) {
         onNotConnected: () -> Unit,
     ) {
         when (event) {
-            UiEvent.HostClick -> {
-                openMenu = null
-                hostListOpen = true
-            }
+            UiEvent.HostClick -> toggleMenu(TopBarMenu.HOST_SELECT)
             UiEvent.AppMenuClick -> toggleMenu(TopBarMenu.APP_SELECT)
             UiEvent.MoreClick -> toggleMenu(TopBarMenu.MORE)
             UiEvent.SettingsClick -> openMenu = TopBarMenu.SETTINGS
@@ -142,22 +136,20 @@ class SumapoAppState(hostListOpen: Boolean) {
     // 接続状態が変わったとき
     fun onConnectionChanged(connected: Boolean) {
         if (connected) {
-            hostListOpen = false
+            // つながったら接続先メニューを閉じる
+            if (openMenu == TopBarMenu.HOST_SELECT) openMenu = null
         } else {
             pointerActive = false
             activeActions = emptySet()
         }
     }
 
-    // 「戻る」で閉じるものがあるか
     val canGoBack: Boolean
-        get() = openMenu != null || hostListOpen || editing || panelTab != null
+        get() = openMenu != null || editing || panelTab != null
 
-    // 手前にあるものから1つ閉じる
     fun goBack() {
         when {
             openMenu != null -> openMenu = null
-            hostListOpen -> hostListOpen = false
             editing -> finishEditing()
             else -> panelTab = null
         }
@@ -206,7 +198,6 @@ class SumapoAppState(hostListOpen: Boolean) {
         val Saver = listSaver<SumapoAppState, Any>(
             save = {
                 listOf(
-                    it.hostListOpen,
                     it.editing,
                     it.app.name,
                     it.memo.text,
@@ -219,17 +210,17 @@ class SumapoAppState(hostListOpen: Boolean) {
                 )
             },
             restore = { saved ->
-                SumapoAppState(hostListOpen = saved[0] as Boolean).apply {
-                    editing = saved[1] as Boolean
-                    app = SlideApp.valueOf(saved[2] as String)
+                SumapoAppState(openHostMenu = false).apply {
+                    editing = saved[0] as Boolean
+                    app = SlideApp.valueOf(saved[1] as String)
                     memo = TextFieldValue(
-                        text = saved[3] as String,
-                        selection = TextRange(saved[4] as Int, saved[5] as Int),
+                        text = saved[2] as String,
+                        selection = TextRange(saved[3] as Int, saved[4] as Int),
                     )
-                    requestedPage = saved[6] as Int
-                    panelTab = PresenterTab.entries.find { it.opensPanel && it.name == saved[7] }
-                    cursorMode = saved.getOrNull(9) as? Boolean ?: (saved[7] == PresenterTab.CURSOR.name)
-                    val active = (saved[8] as String).split(",")
+                    requestedPage = saved[5] as Int
+                    panelTab = PresenterTab.entries.find { it.opensPanel && it.name == saved[6] }
+                    cursorMode = saved.getOrNull(8) as? Boolean ?: (saved[6] == PresenterTab.CURSOR.name)
+                    val active = (saved[7] as String).split(",")
                     activeActions = SlideAction.entries.filter { it.name in active }.toSet()
                 }
             },
@@ -240,6 +231,6 @@ class SumapoAppState(hostListOpen: Boolean) {
 @Composable
 fun rememberSumapoAppState(connected: Boolean): SumapoAppState =
     rememberSaveable(saver = SumapoAppState.Saver) {
-        // まだ接続していなければ，接続先の一覧から始める
-        SumapoAppState(hostListOpen = !connected)
+        // まだ接続していなければ，接続先メニューを開いて始める
+        SumapoAppState(openHostMenu = !connected)
     }
