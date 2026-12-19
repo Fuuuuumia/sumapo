@@ -41,6 +41,19 @@ object SumapoIcons {
     val Pause = filled(roundRect(6f, 5f, 4f, 14f, 1f) + roundRect(14f, 5f, 4f, 14f, 1f))
     val Stop = filled(roundRect(5f, 5f, 14f, 14f, 2.5f))
 
+    // メモ編集
+    val Undo = stroked("M9 4L3 10L9 16M3 10H14C18 10 21 13 21 18V19", 2.2f)
+    val Redo = stroked("M15 4L21 10L15 16M21 10H10C6 10 3 13 3 18V19", 2.2f)
+    val PageHeading = stroked("M10 4L7 20M17 4L14 20M4 9H21M3 15H20", 2.2f)
+    val Subheading = stroked(
+        "M6 6L4 18M10 6L8 18M2 10H11M1 14H10M16 6L14 18M20 6L18 18M14 10H23M13 14H22", 1.7f,
+    )
+    val BulletList = stroked("M4 6h.2M4 12h.2M4 18h.2M9 6H21M9 12H21M9 18H21", 2.5f)
+    private val keyboard = roundRect(2f, 3f, 20f, 12f, 2f) +
+        "M6 7h.1M10 7h.1M14 7h.1M18 7h.1M8 11h8"
+    val HideKeyboard = stroked(keyboard + "M9 18l3 3 3-3", 1.9f)
+    val ShowKeyboard = stroked(keyboard + "M9 21l3-3 3 3", 1.9f)
+
     // ページ送り
     val ChevronLeft = stroked("M15 6l-6 6 6 6", width = 2.6f)
     val ChevronRight = stroked("M9 6l6 6-6 6", width = 2.6f)

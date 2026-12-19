@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.bitrice.sumapo.hid.KeyStroke
+import com.bitrice.sumapo.memo.pageIndexAt
 import com.bitrice.sumapo.memo.parseMemo
 import com.bitrice.sumapo.slide.SlideAction
 import com.bitrice.sumapo.slide.SlideApp
@@ -49,7 +50,8 @@ class SumapoAppState(openHostMenu: Boolean) {
     // 編集でページが減っても範囲からはみ出さないようにする
     private val memoPageIndex get() = requestedPage.coerceIn(0, memoPages.lastIndex.coerceAtLeast(0))
 
-    private var selectedTab by mutableStateOf<PresenterTab?>(null)
+    private var cursorMode by mutableStateOf(false)
+    private var panelTab by mutableStateOf<PresenterTab?>(null)
     private var pointerActive by mutableStateOf(false)
 
     // オンにしている操作（ぼかしなど）。PC 側の状態は分からないので，送ったキーから推測している
@@ -63,9 +65,10 @@ class SumapoAppState(openHostMenu: Boolean) {
         memoPageIndex = memoPageIndex,
         pointerEnabled = SlideAction.LASER in app.shortcuts,
         pointerActive = pointerActive,
-        selectedTab = selectedTab,
+        selectedTab = panelTab ?: PresenterTab.CURSOR.takeIf { cursorMode },
+        cursorMode = cursorMode,
         disabledTabs = app.disabledTabs(),
-        panel = selectedTab?.let { app.panelState(it, activeActions) },
+        panel = panelTab?.let { app.panelState(it, activeActions) },
     )
 
     // connected: PC に接続済みか。未接続のときにキーを送ろうとしたら onNotConnected を呼ぶ
@@ -79,6 +82,7 @@ class SumapoAppState(openHostMenu: Boolean) {
             UiEvent.HostClick -> toggleMenu(TopBarMenu.HOST_SELECT)
             UiEvent.AppMenuClick -> toggleMenu(TopBarMenu.APP_SELECT)
             UiEvent.MoreClick -> toggleMenu(TopBarMenu.MORE)
+            UiEvent.SettingsClick -> openMenu = TopBarMenu.SETTINGS
             UiEvent.DismissMenu -> openMenu = null
             is UiEvent.SelectApp -> {
                 // 前のソフトのポインターを出したままにしない
@@ -88,7 +92,14 @@ class SumapoAppState(openHostMenu: Boolean) {
                 openMenu = null
             }
             UiEvent.ToggleEditMode -> {
-                editing = !editing
+                if (editing) {
+                    finishEditing()
+                } else {
+                    if (memoPages.pageIndexAt(memo.selection.start) != memoPageIndex) {
+                        memo = memo.copy(selection = TextRange(memoPages[memoPageIndex].startOffset))
+                    }
+                    editing = true
+                }
                 openMenu = null
             }
 
@@ -104,14 +115,21 @@ class SumapoAppState(openHostMenu: Boolean) {
                 }
             }
 
-            is UiEvent.TabClick -> selectedTab = event.tab.takeIf { it != selectedTab }
+            is UiEvent.TabClick -> {
+                if (event.tab == PresenterTab.CURSOR) {
+                    cursorMode = !cursorMode
+                    panelTab = null
+                } else {
+                    panelTab = event.tab.takeIf { it != panelTab }
+                }
+            }
             is UiEvent.PanelItemClick -> {
-                val action = selectedTab?.let { app.panelActions(it).getOrNull(event.index) } ?: return
+                val action = panelTab?.let { app.panelActions(it).getOrNull(event.index) } ?: return
                 if (!connected) return onNotConnected()
                 runAction(action, sendKey)
-                selectedTab = null
+                panelTab = null
             }
-            UiEvent.DismissPanel -> selectedTab = null
+            UiEvent.DismissPanel -> panelTab = null
         }
     }
 
@@ -127,20 +145,26 @@ class SumapoAppState(openHostMenu: Boolean) {
     }
 
     val canGoBack: Boolean
-        get() = openMenu != null || editing || selectedTab != null
+        get() = openMenu != null || editing || panelTab != null
 
     fun goBack() {
         when {
             openMenu != null -> openMenu = null
-            editing -> editing = false
-            else -> selectedTab = null
+            editing -> finishEditing()
+            else -> panelTab = null
         }
+    }
+
+    private fun finishEditing() {
+        requestedPage = memoPages.pageIndexAt(memo.selection.start)
+        memo = memo.copy(composition = null)
+        editing = false
     }
 
     private fun toggleMenu(menu: TopBarMenu) {
         openMenu = menu.takeIf { it != openMenu }
         // パネルとメニューが重ならないようにする
-        if (selectedTab?.opensPanel == true) selectedTab = null
+        panelTab = null
     }
 
     private fun releasePointer(sendKey: (KeyStroke) -> Unit) {
@@ -180,8 +204,9 @@ class SumapoAppState(openHostMenu: Boolean) {
                     it.memo.selection.start,
                     it.memo.selection.end,
                     it.requestedPage,
-                    it.selectedTab?.name.orEmpty(),
+                    it.panelTab?.name.orEmpty(),
                     it.activeActions.joinToString(",") { action -> action.name },
+                    it.cursorMode,
                 )
             },
             restore = { saved ->
@@ -193,7 +218,8 @@ class SumapoAppState(openHostMenu: Boolean) {
                         selection = TextRange(saved[3] as Int, saved[4] as Int),
                     )
                     requestedPage = saved[5] as Int
-                    selectedTab = PresenterTab.entries.find { it.name == saved[6] }
+                    panelTab = PresenterTab.entries.find { it.opensPanel && it.name == saved[6] }
+                    cursorMode = saved.getOrNull(8) as? Boolean ?: (saved[6] == PresenterTab.CURSOR.name)
                     val active = (saved[7] as String).split(",")
                     activeActions = SlideAction.entries.filter { it.name in active }.toSet()
                 }

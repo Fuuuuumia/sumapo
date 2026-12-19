@@ -2,6 +2,8 @@ package com.bitrice.sumapo.ui.presenter
 
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
+import com.bitrice.sumapo.ui.control.PadSettings
+import com.bitrice.sumapo.ui.control.Trackpad
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import com.bitrice.sumapo.memo.parseMemo
@@ -18,7 +20,7 @@ private val sampleMemo = """
 
     # デモ
     - 音量ボタンでスライド送り
-    - ポインター召喚で図を指す
+    - 図を指す
 
     ## 締め
     - 最後に演出（紙吹雪）
@@ -70,8 +72,23 @@ private val effectPanel = PanelState(
 private fun Presenter(state: PresenterUiState, elapsedMillis: Long = 0, running: Boolean = false) {
     val now = SystemClock.elapsedRealtime()
     val stopwatch = if (running) Stopwatch(startedAt = now - elapsedMillis) else Stopwatch(accumulatedMillis = elapsedMillis)
-    PresenterScreen(state = state, onEvent = {}, stopwatch = rememberStopwatchState(stopwatch))
+    PresenterScreen(
+        state = state,
+        onEvent = {},
+        stopwatch = rememberStopwatchState(stopwatch),
+        settingsMenu = { SettingsMenu(PadSettings(), {}, it) },
+        cursorPad = { Trackpad(modifier = it) },
+    )
 }
+
+@Preview(name = "設定", widthDp = 390, heightDp = 844)
+@Composable
+private fun PreviewSettings() =
+    Presenter(sampleState.copy(selectedTab = PresenterTab.CURSOR, openMenu = TopBarMenu.SETTINGS))
+
+@Preview(name = "カーソル", widthDp = 390, heightDp = 844)
+@Composable
+private fun PreviewCursor() = Presenter(sampleState.copy(selectedTab = PresenterTab.CURSOR))
 
 @Preview(name = "01 発表者モード", widthDp = 390, heightDp = 844)
 @Composable
@@ -136,10 +153,7 @@ private fun Preview09AppSelect() = Presenter(sampleState.copy(openMenu = TopBarM
 @Preview(name = "10 編集モード", widthDp = 390, heightDp = 844)
 @Composable
 private fun Preview10Edit() = EditModeScreen(
-    connection = sampleState.connection,
-    app = SlideApp.CANVA,
-    openMenu = null,
     memo = TextFieldValue(sampleMemo),
     onMemoChange = {},
-    onEvent = {},
+    onDone = {},
 )

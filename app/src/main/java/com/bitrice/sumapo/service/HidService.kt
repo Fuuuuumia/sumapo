@@ -53,9 +53,11 @@ class HidService : Service() {
         getSystemService(BluetoothManager::class.java)?.adapter
     }
 
+    @Volatile
     private var bluetoothHidDevice: BluetoothHidDevice? = null
 
     // 接続中のデバイス．接続されていないときはnull
+    @Volatile
     private var connectedHost: BluetoothDevice? = null
 
     // SDP設定(SDP=Service Discovery Protocol,Bluetoothで接続先に自機の名前，機能等を宣言する(接続先機器がそれらを調べる))
@@ -240,12 +242,19 @@ class HidService : Service() {
         }
         hid.connect(device)
     }
-    //ID_KEYBOARDへレポート送信
-    fun sendKey(stroke: KeyStroke){
-        //プロキシが取得され接続が確立しているか確認
-        val hid = bluetoothHidDevice ?: return
-        val host = connectedHost ?:return
 
+    // タッチ処理をBluetoothの応答待ちで止めず、移動・クリック・キーの順序を保つ。
+    private val inputDispatcher = Dispatchers.IO.limitedParallelism(1)
+
+    private fun enqueueInput(send: (BluetoothHidDevice, BluetoothDevice) -> Unit) {
+        val hid = bluetoothHidDevice ?: return
+        val host = connectedHost ?: return
+        serviceScope.launch(inputDispatcher) {
+            if (hid === bluetoothHidDevice && host == connectedHost) send(hid, host)
+        }
+    }
+
+    fun sendKey(stroke: KeyStroke) = enqueueInput { hid, host ->
         //キー押下レポートを送信
         hid.sendReport(
             host,
@@ -302,17 +311,41 @@ class HidService : Service() {
         private const val NOTIFICATION_ID = 1
     }
 
-    // マウスの移動量を送信
-    fun sendMouseMove(dx: Int, dy: Int) {
-        val hid = bluetoothHidDevice ?: return
-        val host = connectedHost ?: return
+    fun sendMouseMove(dx: Int, dy: Int, held: Boolean) = enqueueInput { hid, host ->
+        if (dx == 0 && dy == 0) {
+            hid.sendReport(host, HidReportDescriptor.ID_MOUSE, HidReports.mouseMove(0, 0, held))
+            return@enqueueInput
+        }
+        var x = dx
+        var y = dy
+        while (x != 0 || y != 0) {
+            val parts = (maxOf(kotlin.math.abs(x), kotlin.math.abs(y)) + 126) / 127
+            val report = HidReports.mouseMove(x / parts, y / parts, held)
+            if (!hid.sendReport(host, HidReportDescriptor.ID_MOUSE, report)) return@enqueueInput
+            x -= x / parts
+            y -= y / parts
+        }
+    }
 
-        if (dx == 0 && dy == 0) return
+    fun sendLeftClick() = sendClick(HidReports.leftPress())
 
-        hid.sendReport(
-            host,
-            HidReportDescriptor.ID_MOUSE,
-            HidReports.mouseMove(dx, dy)
-        )
+    fun sendRightClick() = sendClick(HidReports.rightPress())
+
+    private fun sendClick(press: ByteArray) = enqueueInput { hid, host ->
+        hid.sendReport(host, HidReportDescriptor.ID_MOUSE, press)
+        hid.sendReport(host, HidReportDescriptor.ID_MOUSE, HidReports.mouseMove(0, 0))
+    }
+
+    fun sendWheel(horizontal: Int, vertical: Int, zoom: Boolean) = enqueueInput { hid, host ->
+        val keyboard = HidReportDescriptor.ID_KEYBOARD
+        if (zoom) {
+            val ctrl = HidReports.ctrlPress()
+            if (!hid.sendReport(host, keyboard, ctrl)) return@enqueueInput
+        }
+        try {
+            hid.sendReport(host, HidReportDescriptor.ID_SCROLL, HidReports.scroll(vertical, horizontal))
+        } finally {
+            if (zoom) hid.sendReport(host, keyboard, HidReports.keyRelease())
+        }
     }
 }

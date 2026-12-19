@@ -7,6 +7,8 @@ object HidReportDescriptor {
     //キーボード用のレポートID
     const val ID_KEYBOARD: Int = 2
 
+    const val ID_SCROLL: Int = 3
+
     //バイト列でディスクリプタを宣言
     val DESCRIPTOR: ByteArray = intArrayOf(
         //ディスクリプタの意味
@@ -47,6 +49,16 @@ object HidReportDescriptor {
         0x95, 0x02,       // 2個
         0x81, 0x06,       // 入力・相対座標
 
+        // 移動・クリックの3バイトを維持し、縦横スクロールは別IDで送る。
+        0x85, ID_SCROLL,
+        0x09, 0x38,       // Wheel
+        0x95, 0x01,
+        0x81, 0x06,
+        0x05, 0x0C,       // Consumer
+        0x0A, 0x38, 0x02, // AC Pan
+        0x81, 0x06,
+        0x81, 0x03,       // 1バイトのパディング
+
         0xC0,             // Physical Collection終了
         0xC0,             // Application Collection終了
 
@@ -85,4 +97,3 @@ object HidReportDescriptor {
         it.toByte()
     }.toByteArray()
 }
-

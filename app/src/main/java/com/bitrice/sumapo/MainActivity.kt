@@ -21,8 +21,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.mutableStateOf
@@ -54,7 +52,6 @@ import com.bitrice.sumapo.hid.KeyCode
 import com.bitrice.sumapo.input.GyroListener
 import com.bitrice.sumapo.hid.KeyStroke
 import com.bitrice.sumapo.ui.SumapoApp
-import com.bitrice.sumapo.ui.control.JoystickPad
 
 class MainActivity : ComponentActivity() {
 
@@ -213,7 +210,7 @@ class MainActivity : ComponentActivity() {
     private fun startHidService() {
         Toast.makeText(
             this,
-            "権限ゲット＋HIDサービす起動",
+            "権限ゲット＋HIDサービス起動",
             Toast.LENGTH_SHORT
         ).show()
         val intent = Intent(this, HidService::class.java)
@@ -278,7 +275,10 @@ class MainActivity : ComponentActivity() {
                         onConnect = service::connectTo,
                         onPairRequest = { requestPairing() },
                         onSendKey = service::sendKey,
+                        onClick = service::sendLeftClick,
+                        onRightClick = service::sendRightClick,
                         onMouseMove = service::sendMouseMove,
+                        onWheel = service::sendWheel,
                     )
                 }
             }
@@ -330,13 +330,5 @@ class MainActivity : ComponentActivity() {
             )
         }
         super.onDestroy()
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun JoystickPadPreview() {
-    SumapoTheme {
-        JoystickPad()
     }
 }

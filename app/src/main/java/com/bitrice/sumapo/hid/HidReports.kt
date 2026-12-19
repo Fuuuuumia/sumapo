@@ -11,10 +11,23 @@ object HidReports {
     //キー解放時のレポートを生成
     fun keyRelease(): ByteArray = ByteArray(8)
 
+    // 左Ctrlは修飾キー領域の最下位ビット。
+    fun ctrlPress(): ByteArray = ByteArray(8).apply { this[0] = 1 }
+
+    fun rightPress(): ByteArray = byteArrayOf(2, 0, 0)
+
+    fun leftPress(): ByteArray = byteArrayOf(1, 0, 0)
+
+    fun scroll(vertical: Int, horizontal: Int): ByteArray = byteArrayOf(
+        vertical.coerceIn(-127, 127).toByte(),
+        horizontal.coerceIn(-127, 127).toByte(),
+        0
+    )
+
     // マウスの移動レポートを生成
-    fun mouseMove(dx: Int, dy: Int): ByteArray {
+    fun mouseMove(dx: Int, dy: Int, held: Boolean = false): ByteArray {
         return byteArrayOf(
-            0, // ボタンは押していない
+            if (held) 1 else 0,
             dx.coerceIn(-127, 127).toByte(),
             dy.coerceIn(-127, 127).toByte()
         )

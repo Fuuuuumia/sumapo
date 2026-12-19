@@ -10,9 +10,7 @@ import androidx.compose.ui.unit.dp
 import com.bitrice.sumapo.slide.SlideApp
 import com.bitrice.sumapo.ui.UiEvent
 
-// 上部バーと，そこから開くメニュー。画面の一番上に重ねる（発表者モード・編集モード共通）
-
-
+// 上部バーと，そこから開くメニュー。画面の一番上に重ねる
 @Composable
 fun BoxScope.TopBarLayer(
     connection: ConnectionInfo,
@@ -20,9 +18,10 @@ fun BoxScope.TopBarLayer(
     openMenu: TopBarMenu?,
     editing: Boolean,
     onEvent: (UiEvent) -> Unit,
+    settingsMenu: @Composable (Modifier) -> Unit,
     // 接続先メニューの中身（SumapoApp で作って渡す）
     hostMenu: @Composable (Modifier) -> Unit = {},
-)  {
+) {
     if (openMenu != null) {
         DismissLayer(onDismiss = { onEvent(UiEvent.DismissMenu) }, modifier = Modifier.matchParentSize())
     }
@@ -47,6 +46,7 @@ fun BoxScope.TopBarLayer(
 
         TopBarMenu.MORE -> MoreMenu(
             editing = editing,
+            onSettings = { onEvent(UiEvent.SettingsClick) },
             onToggleEditMode = { onEvent(UiEvent.ToggleEditMode) },
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -59,6 +59,9 @@ fun BoxScope.TopBarLayer(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(top = MenuTop, end = 64.dp),
+        )
+        TopBarMenu.SETTINGS -> settingsMenu(
+            Modifier.align(Alignment.TopEnd).padding(start = 12.dp, top = MenuTop, end = 12.dp, bottom = 12.dp),
         )
         null -> Unit
     }

@@ -1,12 +1,14 @@
 package com.bitrice.sumapo.ui.presenter
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -14,16 +16,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.bitrice.sumapo.ui.theme.SumapoColors
 import com.bitrice.sumapo.ui.theme.glass
 
-// 右端の縦長ボタン。押している間だけレーザーポインターを出す
+// 画面端の縦長ボタン。押している間だけレーザーポインターを出す
 //
 // 押したとき onPressChange(true)，離したとき（指が画面外に出て取り消されたときも）onPressChange(false)。
 // 押したまま指を動かしてもポインターは動かさない（移動はジャイロで行う）
@@ -61,28 +60,18 @@ fun PointerButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        VerticalText(if (active) "ポインター表示中" else "ポインター召喚")
+        PointerIndicator(
+            color = if (active) SumapoColors.Red else SumapoColors.TextPrimary,
+            modifier = Modifier.size(24.dp).semantics { contentDescription = "レーザーを長押しで表示" },
+        )
     }
 }
 
-// 縦書き（Compose には writing-mode がないので1文字ずつ縦に並べる）
 @Composable
-private fun VerticalText(text: String) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.8.dp),
-    ) {
-        text.forEach { ch ->
-            Text(
-                text = ch.toString(),
-                color = Color.White,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                // 長音記号は縦書きでは90度回す
-                modifier = if (ch in ROTATED_IN_VERTICAL) Modifier.rotate(90f) else Modifier,
-            )
-        }
+internal fun PointerIndicator(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val unit = size.minDimension / 24f
+        drawCircle(color, radius = 9 * unit, style = Stroke(1.6f * unit))
+        drawCircle(color, radius = 3 * unit)
     }
 }
-
-private const val ROTATED_IN_VERTICAL = "ー～…"

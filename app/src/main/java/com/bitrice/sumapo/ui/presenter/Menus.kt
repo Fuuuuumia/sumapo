@@ -1,5 +1,7 @@
 package com.bitrice.sumapo.ui.presenter
 
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothDevice
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,22 +18,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.style.TextOverflow
-
-import android.bluetooth.BluetoothDevice
-
-import androidx.compose.runtime.Composable
-
-import android.annotation.SuppressLint
-
 import com.bitrice.sumapo.service.HidConnectionState
 import com.bitrice.sumapo.slide.SlideApp
 import com.bitrice.sumapo.ui.component.AppBadge
@@ -40,7 +35,7 @@ import com.bitrice.sumapo.ui.theme.SumapoColors
 import com.bitrice.sumapo.ui.theme.menuSurface
 
 // 上部バーから開くメニューの種類
-enum class TopBarMenu {HOST_SELECT, MORE, APP_SELECT }
+enum class TopBarMenu { HOST_SELECT, MORE, APP_SELECT, SETTINGS }
 
 // 接続ホストの選択メニュー
 @SuppressLint("MissingPermission")
@@ -143,6 +138,7 @@ fun HostSelectMenu(
 fun MoreMenu(
     editing: Boolean,
     onToggleEditMode: () -> Unit,
+    onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -177,7 +173,18 @@ fun MoreMenu(
                 .height(1.dp)
                 .background(SumapoColors.White12),
         )
-        ComingSoonItem("設定（速度・ダーク/ライト）")
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClick = onSettings)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("設定", color = SumapoColors.TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            Icon(SumapoIcons.ChevronRight, null, Modifier.size(16.dp), tint = SumapoColors.TextSecondary)
+        }
         ComingSoonItem("メモ入力")
     }
 }
