@@ -1,0 +1,67 @@
+package com.bitrice.sumapo.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.SharedPreferencesMigration
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.first
+
+internal val Context.presenterSettings by preferencesDataStore(
+    name = "presenter_settings",
+    produceMigrations = { context ->
+        listOf(
+            SharedPreferencesMigration(context, "presenter"),
+            SharedPreferencesMigration(context, "trackpad"),
+        )
+    },
+)
+
+internal data class PresenterSettings(
+    val profile: String? = null,
+    val cursorMode: Boolean = false,
+    val pointerPosition: String? = null,
+    val hidePointer: Boolean = true,
+    val sensitivity: Float = 1f,
+    val natural: Boolean = true,
+    val haptics: Boolean = true,
+)
+
+internal class SettingsStore(private val store: DataStore<Preferences>) {
+    private val profile = stringPreferencesKey("selected_profile")
+    private val cursorMode = booleanPreferencesKey("cursor_mode")
+    private val pointer = stringPreferencesKey("pointerPosition")
+    private val hide = booleanPreferencesKey("hidePointerInCursorMode")
+    private val sensitivity = floatPreferencesKey("sensitivity")
+    private val natural = booleanPreferencesKey("natural")
+    private val haptics = booleanPreferencesKey("haptics")
+
+    suspend fun read(): PresenterSettings {
+        val data = store.data.first()
+        return PresenterSettings(
+            profile = data[profile],
+            cursorMode = data[cursorMode] ?: false,
+            pointerPosition = data[pointer],
+            hidePointer = data[hide] ?: true,
+            sensitivity = data[sensitivity] ?: 1f,
+            natural = data[natural] ?: true,
+            haptics = data[haptics] ?: true,
+        )
+    }
+
+    suspend fun save(settings: PresenterSettings) {
+        store.edit { data ->
+            settings.profile?.let { data[profile] = it }
+            data[cursorMode] = settings.cursorMode
+            settings.pointerPosition?.let { data[pointer] = it }
+            data[hide] = settings.hidePointer
+            data[sensitivity] = settings.sensitivity
+            data[natural] = settings.natural
+            data[haptics] = settings.haptics
+        }
+    }
+}

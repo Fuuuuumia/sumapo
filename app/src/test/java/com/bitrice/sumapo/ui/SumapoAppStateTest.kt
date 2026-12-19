@@ -1,6 +1,7 @@
 package com.bitrice.sumapo.ui
 
 import androidx.compose.runtime.saveable.SaverScope
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.bitrice.sumapo.hid.KeyCode
 import com.bitrice.sumapo.hid.KeyModifier
@@ -16,6 +17,58 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SumapoAppStateTest {
+
+    private fun restart(): SumapoAppState {
+        val memo = state.memoSnapshot()
+        return SumapoAppState(false, state.app.name, memo.text, memo.page, state.cursorMode)
+    }
+
+    @Test
+    fun restoresDisplayedPageAndCursorModeAfterRestart() {
+        state.memo = TextFieldValue("# a\n# b\n# c")
+        send(UiEvent.NextMemoPage, UiEvent.TabClick(PresenterTab.CURSOR))
+        val restored = restart().presenterUiState(ConnectionInfo())
+        assertEquals(1, restored.memoPageIndex)
+        assertEquals(ui.memoPages, restored.memoPages)
+        assertTrue(restored.cursorMode)
+        send(UiEvent.TabClick(PresenterTab.CURSOR))
+        assertFalse(restart().cursorMode)
+    }
+
+    @Test
+    fun editingSavesCurrentPageAndAllowsClearingMemo() {
+        send(UiEvent.ToggleEditMode)
+        state.memo = TextFieldValue("# a\n# b", TextRange(6))
+        assertEquals(1, restart().memoSnapshot().page)
+        state.memo = TextFieldValue()
+        assertEquals("", restart().memo.text)
+        assertEquals(0, restart().memoSnapshot().page)
+    }
+
+    @Test
+    fun restoredPageIsClampedToAvailablePages() {
+        for ((page, expected) in listOf(-1 to 0, 99 to 1)) {
+            val restored = SumapoAppState(false, initialMemo = "# a\n# b", initialPage = page)
+            assertEquals(expected, restored.memoSnapshot().page)
+        }
+    }
+
+    @Test
+    fun restoresEachSavedProfileOnStartup() {
+        SlideApp.entries.forEach { profile ->
+            val restored = SumapoAppState(openHostMenu = false, savedProfile = profile.name)
+            assertEquals(profile, restored.app)
+        }
+    }
+
+    @Test
+    fun missingOrUnknownProfileDefaultsToGoogleSlides() {
+        for (saved in listOf(null, "UNKNOWN")) {
+            val restored = SumapoAppState(openHostMenu = true, savedProfile = saved)
+            assertEquals(SlideApp.GOOGLE_SLIDES, restored.app)
+            assertEquals(TopBarMenu.HOST_SELECT, restored.openMenu)
+        }
+    }
 
     @Test
     fun cursorTabTogglesTrackpadAndKeepsItAfterSettings() {
@@ -211,8 +264,8 @@ class SumapoAppStateTest {
         send(UiEvent.SelectApp(SlideApp.CANVA), UiEvent.NextMemoPage, UiEvent.TabClick(PresenterTab.CURSOR))
         send(UiEvent.TabClick(PresenterTab.EFFECT), UiEvent.PanelItemClick(0), UiEvent.TabClick(PresenterTab.EFFECT))
 
-        val saved = with(SumapoAppState.Saver) { SaverScope { true }.save(state) }!!
-        val restored = SumapoAppState.Saver.restore(saved)!!
+        val saved = with(SumapoAppState.saverFor(state)) { SaverScope { true }.save(state) }!!
+        val restored = SumapoAppState.saverFor(restart()).restore(saved)!!
 
         assertEquals(ui, restored.presenterUiState(ConnectionInfo()))
         assertEquals(state.memo, restored.memo)
