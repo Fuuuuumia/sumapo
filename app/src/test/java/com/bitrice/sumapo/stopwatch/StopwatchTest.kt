@@ -35,6 +35,35 @@ class StopwatchTest {
     }
 
     @Test
+    fun `一度も動かしていないときはリセットできない`() {
+        assertFalse(Stopwatch().canReset)
+    }
+
+    @Test
+    fun `計測中はリセットできない`() {
+        val running = Stopwatch().toggle(now = 0)
+        assertFalse(running.canReset)
+
+        // 一時停止から再開して，時間が残っているときも同じ
+        val resumed = running.toggle(now = 1_000).toggle(now = 2_000)
+        assertFalse(resumed.canReset)
+    }
+
+    @Test
+    fun `一時停止して時間が残っているときはリセットできる`() {
+        val paused = Stopwatch().toggle(now = 0).toggle(now = 1_000)
+
+        assertTrue(paused.canReset)
+    }
+
+    @Test
+    fun `リセットしたあとはもうリセットできない`() {
+        val reset = Stopwatch().toggle(now = 0).toggle(now = 1_000).reset()
+
+        assertFalse(reset.canReset)
+    }
+
+    @Test
     fun `分_秒_100分の1秒で表示する`() {
         assertEquals("00:00:00", formatStopwatch(0))
         assertEquals("03:24:57", formatStopwatch(3 * 60_000 + 24_000 + 570))

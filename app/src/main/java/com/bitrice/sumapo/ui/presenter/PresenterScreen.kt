@@ -72,7 +72,7 @@ fun PresenterScreen(
                     .absolutePadding(
                         left = if (left) 90.dp else 12.dp,
                         right = if (right) 90.dp else 12.dp,
-                        top = 128.dp, bottom = 92.dp,
+                        top = 136.dp, bottom = 92.dp,
                     ),
             )
         } else {
@@ -84,7 +84,7 @@ fun PresenterScreen(
                     .absolutePadding(
                         left = if (left) 96.dp else 22.dp,
                         right = memoRight,
-                        top = 128.dp, bottom = 156.dp,
+                        top = 136.dp, bottom = 156.dp,
                     ),
             )
         }
@@ -97,7 +97,7 @@ fun PresenterScreen(
                 modifier = Modifier
                     .align(if (left) AbsoluteAlignment.TopLeft else AbsoluteAlignment.TopRight)
                     .fillMaxHeight()
-                    .padding(start = 14.dp, end = 14.dp, top = 128.dp, bottom = 92.dp),
+                    .padding(start = 14.dp, end = 14.dp, top = 136.dp, bottom = 92.dp),
             )
         }
 
@@ -117,7 +117,7 @@ fun PresenterScreen(
         // ストップウォッチ
         StopwatchPill(
             state = stopwatch,
-            modifier = Modifier.padding(start = 12.dp, top = 68.dp),
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 68.dp).fillMaxWidth(),
         )
 
         // パネル（外をタップしたら閉じる）
