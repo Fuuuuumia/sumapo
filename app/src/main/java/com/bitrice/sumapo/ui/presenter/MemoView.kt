@@ -4,8 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -44,17 +47,21 @@ fun MemoView(
                 fontWeight = FontWeight.Bold,
             )
         }
-        page.blocks.forEach { block ->
-            when (block) {
-                is MemoBlock.Bullet -> BulletLine(block.text)
-                is MemoBlock.Paragraph -> MemoText(block.text)
-                is MemoBlock.Subheading -> Text(
-                    text = block.text,
-                    color = SumapoColors.Accent,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 13.dp, bottom = 1.dp),
-                )
+        key(pageIndex) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                page.blocks.forEach { block ->
+                    when (block) {
+                        is MemoBlock.Bullet -> BulletLine(block.text)
+                        is MemoBlock.Paragraph -> MemoText(block.text)
+                        is MemoBlock.Subheading -> Text(
+                            text = block.text,
+                            color = SumapoColors.Accent,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(top = 13.dp, bottom = 1.dp),
+                        )
+                    }
+                }
             }
         }
     }

@@ -90,13 +90,9 @@ fun SumapoApp(
         }
 
         state.editing -> EditModeScreen(
-            connection = connection,
-            app = state.app,
-            openMenu = state.openMenu,
             memo = state.memo,
             onMemoChange = { state.memo = it },
-            onEvent = onEvent,
-            settingsMenu = settingsMenu,
+            onDone = { onEvent(UiEvent.ToggleEditMode) },
         )
 
         else -> {

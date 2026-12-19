@@ -153,10 +153,7 @@ private fun Preview09AppSelect() = Presenter(sampleState.copy(openMenu = TopBarM
 @Preview(name = "10 編集モード", widthDp = 390, heightDp = 844)
 @Composable
 private fun Preview10Edit() = EditModeScreen(
-    connection = sampleState.connection,
-    app = SlideApp.CANVA,
-    openMenu = null,
     memo = TextFieldValue(sampleMemo),
     onMemoChange = {},
-    onEvent = {},
+    onDone = {},
 )

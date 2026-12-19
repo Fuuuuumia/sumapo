@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.bitrice.sumapo.hid.KeyStroke
+import com.bitrice.sumapo.memo.pageIndexAt
 import com.bitrice.sumapo.memo.parseMemo
 import com.bitrice.sumapo.slide.SlideAction
 import com.bitrice.sumapo.slide.SlideApp
@@ -97,7 +98,14 @@ class SumapoAppState(hostListOpen: Boolean) {
                 openMenu = null
             }
             UiEvent.ToggleEditMode -> {
-                editing = !editing
+                if (editing) {
+                    finishEditing()
+                } else {
+                    if (memoPages.pageIndexAt(memo.selection.start) != memoPageIndex) {
+                        memo = memo.copy(selection = TextRange(memoPages[memoPageIndex].startOffset))
+                    }
+                    editing = true
+                }
                 openMenu = null
             }
 
@@ -150,9 +158,15 @@ class SumapoAppState(hostListOpen: Boolean) {
         when {
             openMenu != null -> openMenu = null
             hostListOpen -> hostListOpen = false
-            editing -> editing = false
+            editing -> finishEditing()
             else -> panelTab = null
         }
+    }
+
+    private fun finishEditing() {
+        requestedPage = memoPages.pageIndexAt(memo.selection.start)
+        memo = memo.copy(composition = null)
+        editing = false
     }
 
     private fun toggleMenu(menu: TopBarMenu) {
