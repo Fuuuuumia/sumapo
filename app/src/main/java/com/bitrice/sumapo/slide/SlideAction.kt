@@ -13,6 +13,8 @@ enum class SlideAction(val label: String) {
     // 画面
     BLACK_SCREEN("画面を黒くする"),
     WHITE_SCREEN("画面を白くする"),
+    BLUR("ぼかし"),
+    CURTAIN_CALL("カーテンコール"),
 
     // タイマー（Canva 標準のタイマー）
     TIMER_1("1 分"),
@@ -26,12 +28,10 @@ enum class SlideAction(val label: String) {
     TIMER_9("9 分"),
 
     // 演出（Canva のマジックショートカット）
-    BLUR("ぼかし"),
     CONFETTI("紙吹雪"),
     DRUMROLL("ドラムロール"),
     BUBBLES("バブル"),
     QUIET("クワイエット"),
-    CURTAIN_CALL("カーテンコール"),
     MIC_DROP("マイクドロップ"),
 
 }

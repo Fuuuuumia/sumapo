@@ -31,7 +31,6 @@ data class PanelItem(
     val label: String,
     // PC に送るキーの表示（未対応なら "?"）
     val keyHint: String,
-    // オンになっている機能（「ぼかし（解除）」など）
     val active: Boolean = false,
 )
 

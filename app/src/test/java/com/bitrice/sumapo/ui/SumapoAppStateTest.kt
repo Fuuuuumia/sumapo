@@ -97,7 +97,7 @@ class SumapoAppStateTest {
     }
 
     @Test
-    fun `ぼかしはもう一度選ぶと解除になる`() {
+    fun `クワイエットはもう一度選ぶと解除になる`() {
         send(UiEvent.SelectApp(SlideApp.CANVA))
         send(UiEvent.TabClick(PresenterTab.EFFECT), UiEvent.PanelItemClick(0))
         assertNull(ui.selectedTab)
@@ -107,21 +107,35 @@ class SumapoAppStateTest {
 
         send(UiEvent.PanelItemClick(0), UiEvent.TabClick(PresenterTab.EFFECT))
         assertFalse(ui.panel!!.items[0].active)
-        assertEquals(List(2) { KeyStroke(KeyCode.B) }, sent)
+        assertEquals(List(2) { KeyStroke(KeyCode.Q) }, sent)
     }
 
     @Test
-    fun `黒画面と白画面は同時にオンにならない`() {
-        send(UiEvent.TabClick(PresenterTab.SCREEN), UiEvent.PanelItemClick(0))
-        send(UiEvent.TabClick(PresenterTab.SCREEN), UiEvent.PanelItemClick(1))
-        send(UiEvent.TabClick(PresenterTab.SCREEN))
+    fun `画面の操作は状態を持たず，押すたびに同じキーを送る`() {
+        val screen = UiEvent.TabClick(PresenterTab.SCREEN)
+        val keys = mapOf(
+            SlideApp.POWERPOINT to listOf(KeyCode.B, KeyCode.W),
+            SlideApp.GOOGLE_SLIDES to listOf(KeyCode.B, KeyCode.W),
+            SlideApp.CANVA to listOf(KeyCode.B, KeyCode.U),
+        )
+        keys.forEach { (app, codes) ->
+            send(UiEvent.SelectApp(app))
+            codes.forEachIndexed { index, code ->
+                sent.clear()
+                repeat(2) { send(screen, UiEvent.PanelItemClick(index)) }
+                assertEquals(List(2) { KeyStroke(code) }, sent)
 
-        assertEquals(listOf(false, true), ui.panel!!.items.map { it.active })
+                send(screen)
+                assertTrue(ui.panel!!.items.none { it.active })
+                send(UiEvent.DismissPanel)
+            }
+        }
     }
 
     @Test
     fun `未接続のときは何も送らず，オンにもしない`() {
-        send(UiEvent.TabClick(PresenterTab.SCREEN), UiEvent.PanelItemClick(0), UiEvent.PointerPress(true), connected = false)
+        send(UiEvent.PointerPress(true), connected = false)
+        send(UiEvent.SelectApp(SlideApp.CANVA), UiEvent.TabClick(PresenterTab.EFFECT), UiEvent.PanelItemClick(0), connected = false)
 
         assertEquals(emptyList<KeyStroke>(), sent)
         assertEquals(2, notConnectedCount)

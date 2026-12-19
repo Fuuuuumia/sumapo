@@ -9,24 +9,24 @@ import com.bitrice.sumapo.slide.SlideApp
 private val PresenterTab.actions: List<SlideAction>
     get() = when (this) {
         PresenterTab.CURSOR -> emptyList()
-        PresenterTab.SCREEN -> listOf(SlideAction.BLACK_SCREEN, SlideAction.WHITE_SCREEN)
+        PresenterTab.SCREEN -> listOf(
+            SlideAction.BLACK_SCREEN, SlideAction.WHITE_SCREEN,
+            SlideAction.BLUR, SlideAction.CURTAIN_CALL,
+        )
         PresenterTab.TIMER -> listOf(
             SlideAction.TIMER_1, SlideAction.TIMER_2, SlideAction.TIMER_3,
             SlideAction.TIMER_4, SlideAction.TIMER_5, SlideAction.TIMER_6,
             SlideAction.TIMER_7, SlideAction.TIMER_8, SlideAction.TIMER_9,
         )
         PresenterTab.EFFECT -> listOf(
-            SlideAction.BLUR, SlideAction.QUIET, SlideAction.BUBBLES, SlideAction.CONFETTI,
-            SlideAction.DRUMROLL, SlideAction.CURTAIN_CALL, SlideAction.MIC_DROP,
+            SlideAction.QUIET, SlideAction.BUBBLES, SlideAction.CONFETTI,
+            SlideAction.DRUMROLL, SlideAction.MIC_DROP,
         )
     }
 
-// もう一度選ぶと元に戻る操作
+// オン・オフの状態を覚えておく操作（「画面」の操作は状態を持たず，押すたびにキーを送るだけ）
 val SlideAction.isToggle: Boolean
-    get() = this in setOf(
-        SlideAction.BLACK_SCREEN, SlideAction.WHITE_SCREEN,
-        SlideAction.BLUR, SlideAction.QUIET,
-    )
+    get() = this == SlideAction.QUIET
 
 // このソフトで使える，タブのパネルの操作（下から順）
 fun SlideApp.panelActions(tab: PresenterTab): List<SlideAction> =
