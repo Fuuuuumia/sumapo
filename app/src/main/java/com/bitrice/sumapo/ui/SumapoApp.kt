@@ -3,11 +3,7 @@ package com.bitrice.sumapo.ui
 import android.bluetooth.BluetoothDevice
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.bitrice.sumapo.ui.presenter.HostSelectMenu
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -54,40 +50,40 @@ fun SumapoApp(
         )
     }
 
-    when {
-        state.hostListOpen -> Scaffold(
-            topBar = {
-                TextButton(onClick = state::goBack, modifier = Modifier.statusBarsPadding()) {
-                    Text("← 発表者画面へ")
-                }
+    // 接続先メニューの中身。データと HidService の関数はここにしかないので，ここで作る
+    val hostMenu: @Composable (Modifier) -> Unit = { modifier ->
+        HostSelectMenu(
+            hosts = remember(connectionState) { hostCandidates() },
+            state = connectionState,
+            autoConnectAddress = autoConnectAddress,
+            onSelect = onConnect,
+            onToggleAutoConnect = onToggleAutoConnect,
+            onPairRequest = {
+                onEvent(UiEvent.DismissMenu)
+                onPairRequest()
             },
-        ) { innerPadding ->
-            HostListScreen(
-                hosts = remember(connectionState) { hostCandidates() },
-                state = connectionState,
-                autoConnectAddress = autoConnectAddress,
-                onToggleAutoConnect = onToggleAutoConnect,
-                onSelect = onConnect,
-                onPairRequest = onPairRequest,
-                modifier = Modifier.padding(innerPadding),
-            )
-        }
+            modifier = modifier,
+        )
+    }
 
-        state.editing -> EditModeScreen(
+    if (state.editing) {
+        EditModeScreen(
             connection = connection,
             app = state.app,
             openMenu = state.openMenu,
             memo = state.memo,
             onMemoChange = { state.memo = it },
             onEvent = onEvent,
+            hostMenu = hostMenu,
         )
-
-        else -> PresenterScreen(
+    } else {
+        PresenterScreen(
             state = state.presenterUiState(connection),
             onEvent = onEvent,
             stopwatch = stopwatch,
             // タッチパッド（#20）ができるまでの代わり
             cursorPad = { modifier -> JoystickPad(modifier = modifier, onMouseMove = onMouseMove) },
+            hostMenu = hostMenu,
         )
     }
 }

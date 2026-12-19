@@ -14,8 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,6 +24,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
+
+import android.bluetooth.BluetoothDevice
+
+import androidx.compose.runtime.Composable
+
+import android.annotation.SuppressLint
+
+import com.bitrice.sumapo.service.HidConnectionState
 import com.bitrice.sumapo.slide.SlideApp
 import com.bitrice.sumapo.ui.component.AppBadge
 import com.bitrice.sumapo.ui.component.SumapoIcons
@@ -30,7 +40,103 @@ import com.bitrice.sumapo.ui.theme.SumapoColors
 import com.bitrice.sumapo.ui.theme.menuSurface
 
 // 上部バーから開くメニューの種類
-enum class TopBarMenu { MORE, APP_SELECT }
+enum class TopBarMenu {HOST_SELECT, MORE, APP_SELECT }
+
+// 接続ホストの選択メニュー
+@SuppressLint("MissingPermission")
+@Composable
+fun HostSelectMenu(
+    hosts: List<BluetoothDevice>,
+    state: HidConnectionState,
+    autoConnectAddress: String?,
+    onSelect: (BluetoothDevice) -> Unit,
+    onToggleAutoConnect: (BluetoothDevice) -> Unit,
+    onPairRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .width(280.dp)
+            .menuSurface()
+            .padding(6.dp),
+    ) {
+        Text(
+            text = "接続先のPC",
+            color = SumapoColors.TextSecondary,
+            fontSize = 11.sp,
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 4.dp),
+        )
+        if (hosts.isEmpty()) {
+            Text(
+                text = "ペアリング済みのPCがありません",
+                color = SumapoColors.TextSecondary,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(12.dp),
+            )
+        }
+        hosts.forEach { device ->
+            // 接続状態に応じた表示（関係ない PC は null）
+            val status = when {
+                state is HidConnectionState.Connected && state.device == device -> "接続済み"
+                state is HidConnectionState.Connecting && state.device == device -> "接続中…"
+                else -> null
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (status != null) SumapoColors.White12 else Color.Transparent)
+                    .clickable { onSelect(device) }
+                    .padding(start = 12.dp, end = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(SumapoIcons.Laptop, contentDescription = null, tint = SumapoColors.TextPrimary, modifier = Modifier.size(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = device.name ?: device.address,
+                        color = SumapoColors.TextPrimary,
+                        fontSize = 14.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (status != null) {
+                        Text(
+                            text = status,
+                            color = if (state is HidConnectionState.Connected) SumapoColors.Green else SumapoColors.Orange,
+                            fontSize = 11.sp,
+                        )
+                    }
+                }
+                Text("自動", color = SumapoColors.TextSecondary, fontSize = 11.sp)
+                Switch(
+                    checked = device.address == autoConnectAddress,
+                    onCheckedChange = { onToggleAutoConnect(device) },
+                )
+            }
+        }
+        // 区切り線
+        Spacer(
+            Modifier
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(SumapoColors.White12),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(44.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClick = onPairRequest)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("＋ PCとペアリング", color = SumapoColors.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
 
 // 「…」ボタンから開くメニュー（設定・メモ入力の中身は後で作る）
 @Composable
@@ -73,21 +179,6 @@ fun MoreMenu(
         )
         ComingSoonItem("設定（速度・ダーク/ライト）")
         ComingSoonItem("メモ入力")
-    }
-}
-
-// まだ使えない項目（タップできない）
-@Composable
-private fun ComingSoonItem(label: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(44.dp)
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, color = SumapoColors.TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
-        Text("準備中", color = SumapoColors.TextSecondary, fontSize = 11.sp)
     }
 }
 
@@ -149,4 +240,19 @@ fun DismissLayer(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
             onClick = onDismiss,
         ),
     )
+}
+
+// まだ使えない項目（タップできない）
+@Composable
+private fun ComingSoonItem(label: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = SumapoColors.TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text("準備中", color = SumapoColors.TextSecondary, fontSize = 11.sp)
+    }
 }
