@@ -9,9 +9,11 @@ import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.bitrice.sumapo.ui.theme.SumapoColors
 import com.bitrice.sumapo.ui.theme.glass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,6 +52,12 @@ internal fun Trackpad(
         modifier = modifier
             .glass(shape = shape, elevation = 0.dp)
             .clip(shape)
+            .drawBehind {
+                val step = 8.dp.toPx()
+                for (x in -1..1) for (y in -1..1) {
+                    drawCircle(SumapoColors.White25, 1.5.dp.toPx(), center + Offset(x * step, y * step))
+                }
+            }
             .semantics { contentDescription = "トラックパッド" }
             .pointerInput(settings, enabled) {
                 if (!enabled) return@pointerInput
