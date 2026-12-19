@@ -75,18 +75,18 @@ private fun Presenter(state: PresenterUiState, elapsedMillis: Long = 0, running:
         onEvent = {},
         stopwatch = rememberStopwatchState(stopwatch),
         settingsMenu = { SettingsMenu(PadSettings(), {}, it) },
-        cursorPad = { Trackpad(modifier = it) },
+        trackpad = { Trackpad(modifier = it) },
     )
 }
 
 @Preview(name = "設定", widthDp = 390, heightDp = 844)
 @Composable
 private fun PreviewSettings() =
-    Presenter(sampleState.copy(selectedTab = PresenterTab.CURSOR, openMenu = TopBarMenu.SETTINGS))
+    Presenter(sampleState.copy(selectedTab = PresenterTab.PAD, openMenu = TopBarMenu.SETTINGS))
 
-@Preview(name = "カーソル", widthDp = 390, heightDp = 844)
+@Preview(name = "パッド", widthDp = 390, heightDp = 844)
 @Composable
-private fun PreviewCursor() = Presenter(sampleState.copy(selectedTab = PresenterTab.CURSOR))
+private fun PreviewPad() = Presenter(sampleState.copy(selectedTab = PresenterTab.PAD))
 
 @Preview(name = "01 発表者モード", widthDp = 390, heightDp = 844)
 @Composable

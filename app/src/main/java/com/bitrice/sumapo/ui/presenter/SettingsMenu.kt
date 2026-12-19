@@ -50,7 +50,7 @@ internal fun SettingsMenu(
     modifier: Modifier = Modifier,
     pointerPosition: PointerPosition = PointerPosition.RIGHT,
     onPointerPositionChange: (PointerPosition) -> Unit = {},
-    hidePointerInCursorMode: Boolean = true,
+    hidePointerInPadMode: Boolean = true,
     onHidePointerChange: (Boolean) -> Unit = {},
 ) {
     val shape = RoundedCornerShape(20.dp)
@@ -70,7 +70,7 @@ internal fun SettingsMenu(
         )
         Box(Modifier.fillMaxWidth().height(1.dp).background(SumapoColors.White12))
         PointerSection(pointerPosition, onPointerPositionChange)
-        TrackpadSection(padSettings, onPadChange, hidePointerInCursorMode, onHidePointerChange)
+        TrackpadSection(padSettings, onPadChange, hidePointerInPadMode, onHidePointerChange)
     }
 }
 
@@ -125,8 +125,8 @@ private fun TrackpadSection(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(SumapoIcons.Cursor, null, Modifier.size(18.dp), tint = SumapoColors.Accent)
-        Text("カーソル", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Icon(SumapoIcons.Touchpad, null, Modifier.size(18.dp), tint = SumapoColors.Accent)
+        Text("パッド", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
     Column(
         Modifier.background(SumapoColors.White10, RoundedCornerShape(12.dp))

@@ -23,7 +23,7 @@ internal fun SlideSelection.moveTo(
     disabled: Set<PresenterTab>,
     itemCount: (PresenterTab) -> Int,
 ): SlideSelection {
-    // バーの中：横の位置でタブを選ぶ。使えないタブとカーソルは飛ばす
+    // バーの中：横の位置でタブを選ぶ。使えないタブとパッドは飛ばす
     if (y >= 0f) {
         val touched = tabs[(x / barWidth * tabs.size).toInt().coerceIn(tabs.indices)]
         val usable = touched.opensPanel && touched !in disabled

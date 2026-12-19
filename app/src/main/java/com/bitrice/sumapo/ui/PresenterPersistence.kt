@@ -54,12 +54,12 @@ internal fun rememberPresenterState(connected: Boolean): Pair<SumapoAppState, Pa
             savedProfile = initial.settings.profile,
             initialMemo = initial.memo.text,
             initialPage = initial.memo.page,
-            initialCursorMode = initial.settings.cursorMode,
+            initialPadMode = initial.settings.padMode,
         )
     }
     val state = rememberSaveable(saver = SumapoAppState.saverFor(restored)) { restored }
     val pad = remember(initial) { PadPreferences(initial.settings) }
-    PersistChanges(initial.settings, { pad.snapshot(state.app.name, state.cursorMode) }, settings::save)
+    PersistChanges(initial.settings, { pad.snapshot(state.app.name, state.padMode) }, settings::save)
     PersistChanges(initial.memo, state::memoSnapshot, memos::save)
     return state to pad
 }
