@@ -16,6 +16,8 @@ internal fun SlideSelection.moveTo(
     x: Float,
     y: Float,
     barWidth: Float,
+    // 画面に並んでいる順のタブ（ソフトごとに違う）
+    tabs: List<PresenterTab>,
     firstRow: Float,
     rowHeight: Float,
     disabled: Set<PresenterTab>,
@@ -23,7 +25,6 @@ internal fun SlideSelection.moveTo(
 ): SlideSelection {
     // バーの中：横の位置でタブを選ぶ。使えないタブとカーソルは飛ばす
     if (y >= 0f) {
-        val tabs = PresenterTab.entries
         val touched = tabs[(x / barWidth * tabs.size).toInt().coerceIn(tabs.indices)]
         val usable = touched.opensPanel && touched !in disabled
         return SlideSelection(tab = if (usable) touched else tab)
@@ -47,6 +48,7 @@ private fun rowAt(distance: Float, rowHeight: Float, count: Int, current: Int?):
 
 // 下部バーから始まるスライドを検出する。動かさずに離したとき（タップ）は何もしない
 internal suspend fun PointerInputScope.detectTabSlide(
+    tabs: () -> List<PresenterTab>,
     disabled: () -> Set<PresenterTab>,
     itemCount: (PresenterTab) -> Int,
     onStep: () -> Unit,
@@ -58,6 +60,7 @@ internal suspend fun PointerInputScope.detectTabSlide(
         x = position.x,
         y = position.y,
         barWidth = size.width.toFloat(),
+        tabs = tabs(),
         firstRow = BarToFirstRow.toPx(),
         rowHeight = PanelRowHeight.toPx(),
         disabled = disabled(),

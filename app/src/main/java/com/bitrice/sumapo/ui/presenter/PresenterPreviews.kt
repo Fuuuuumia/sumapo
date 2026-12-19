@@ -130,6 +130,17 @@ private fun Preview05PanelEffect() = Presenter(
     running = true,
 )
 
+@Preview(name = "スライド移動", widthDp = 390, heightDp = 844)
+@Composable
+private fun PreviewSlideNavigation() = Presenter(
+    sampleState.copy(
+        app = SlideApp.POWERPOINT,
+        disabledTabs = SlideApp.POWERPOINT.disabledTabs(),
+        selectedTab = PresenterTab.SLIDES,
+        panel = SlideApp.POWERPOINT.panelState(PresenterTab.SLIDES, emptySet()),
+    ),
+)
+
 @Preview(name = "使えないタブ（グレーアウト）", widthDp = 390, heightDp = 844)
 @Composable
 private fun PreviewDisabledTab() =

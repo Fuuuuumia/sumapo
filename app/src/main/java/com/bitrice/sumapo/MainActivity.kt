@@ -208,11 +208,6 @@ class MainActivity : ComponentActivity() {
 
     //HidServiceを起動
     private fun startHidService() {
-        Toast.makeText(
-            this,
-            "権限ゲット＋HIDサービス起動",
-            Toast.LENGTH_SHORT
-        ).show()
         val intent = Intent(this, HidService::class.java)
         //HidServiceを起動
         ContextCompat.startForegroundService(this,intent)

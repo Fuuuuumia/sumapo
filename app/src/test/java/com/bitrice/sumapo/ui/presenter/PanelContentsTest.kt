@@ -11,8 +11,29 @@ class PanelContentsTest {
     @Test
     fun `使えるキーがないタブだけを無効にする`() {
         assertEquals(emptySet<PresenterTab>(), SlideApp.CANVA.disabledTabs())
-        assertEquals(setOf(PresenterTab.TIMER, PresenterTab.EFFECT), SlideApp.POWERPOINT.disabledTabs())
-        assertNull(SlideApp.POWERPOINT.panelState(PresenterTab.TIMER, emptySet()))
+        for (app in listOf(SlideApp.POWERPOINT, SlideApp.GOOGLE_SLIDES)) {
+            assertEquals(setOf(PresenterTab.EFFECT), app.disabledTabs())
+            assertNull(app.panelState(PresenterTab.TIMER, emptySet()))
+        }
+    }
+
+    @Test
+    fun `3番目のタブはプロファイルに応じて表示と操作が切り替わる`() {
+        val timer = SlideApp.CANVA.tabs[2]
+        assertEquals("タイマー", timer.label)
+        assertEquals(PresenterTab.TIMER, timer.id)
+        for (app in listOf(SlideApp.POWERPOINT, SlideApp.GOOGLE_SLIDES)) {
+            val tab = app.tabs[2]
+            assertEquals(PresenterTab.SLIDES, tab.id)
+            assertEquals("スライド", tab.label)
+            org.junit.Assert.assertNotSame(timer.icon, tab.icon)
+            val panel = app.panelState(tab.id, emptySet())!!
+            assertEquals("スライド", panel.title)
+            assertEquals(
+                listOf(PanelItem("最初のスライド", "Home"), PanelItem("最後のスライド", "End")),
+                panel.items.reversed(),
+            )
+        }
     }
 
     @Test

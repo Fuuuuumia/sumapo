@@ -24,26 +24,15 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.bitrice.sumapo.ui.component.SumapoIcons
+import com.bitrice.sumapo.slide.SlideApp
 import com.bitrice.sumapo.ui.control.performPadClickFeedback
 import com.bitrice.sumapo.ui.theme.SumapoColors
 import com.bitrice.sumapo.ui.theme.glass
-
-// 下部タブ。カーソル以外はタップするとパネルが開く
-enum class PresenterTab(val label: String, val icon: ImageVector) {
-    CURSOR("カーソル", SumapoIcons.Cursor),
-    SCREEN("画面", SumapoIcons.Screen),
-    TIMER("タイマー", SumapoIcons.Timer),
-    EFFECT("演出", SumapoIcons.Sparkle);
-
-    val opensPanel: Boolean get() = this != CURSOR
-}
 
 // タブの上端からパネルの下端までの距離（パネルは下部バーの 10dp 上に置く）
 internal val TabToPanelGap = 18.dp
@@ -51,6 +40,7 @@ internal val TabToPanelGap = 18.dp
 // カプセル型のタブバー。選択中は青，使えないタブはグレーアウトして押せなくする
 @Composable
 fun BottomTabBar(
+    app: SlideApp,
     selected: PresenterTab?,
     disabled: Set<PresenterTab>,
     panelOpen: Boolean,
@@ -63,9 +53,10 @@ fun BottomTabBar(
     cursorMode: Boolean = selected == PresenterTab.CURSOR,
     modifier: Modifier = Modifier,
 ) {
-    val tabs = PresenterTab.entries
+    val tabs = app.tabs
     val view = LocalView.current
     // スライドの途中で再コンポーズされても，最新の値を使う
+    val currentTabs by rememberUpdatedState(tabs.map { it.id })
     val currentDisabled by rememberUpdatedState(disabled)
     val currentItemCount by rememberUpdatedState(itemCount)
     val currentOnSlide by rememberUpdatedState(onSlide)
@@ -76,6 +67,7 @@ fun BottomTabBar(
             .height(64.dp)
             .pointerInput(view) {
                 detectTabSlide(
+                    tabs = { currentTabs },
                     disabled = { currentDisabled },
                     itemCount = { currentItemCount(it) },
                     onStep = { view.performPadClickFeedback() },
@@ -88,10 +80,11 @@ fun BottomTabBar(
             .padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        tabs.forEachIndexed { index, tab ->
+        tabs.forEachIndexed { index, spec ->
+            val tab = spec.id
             val isSelected = tab == selected || (tab == PresenterTab.CURSOR && cursorMode)
             TabItem(
-                tab = tab,
+                tab = spec,
                 selected = isSelected,
                 enabled = tab !in disabled,
                 connectToPanel = isSelected && panelOpen && tab.opensPanel,
@@ -106,7 +99,7 @@ fun BottomTabBar(
 
 @Composable
 private fun TabItem(
-    tab: PresenterTab,
+    tab: TabSpec,
     selected: Boolean,
     enabled: Boolean,
     connectToPanel: Boolean,
