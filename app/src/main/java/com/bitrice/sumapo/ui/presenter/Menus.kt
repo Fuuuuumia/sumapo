@@ -222,7 +222,7 @@ fun AppSelectMenu(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 AppBadge(app)
-                Text(app.menuLabel, color = SumapoColors.TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                Text(app.label, color = SumapoColors.TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
                 if (isSelected) {
                     Icon(SumapoIcons.Check, contentDescription = "選択中", tint = SumapoColors.Accent, modifier = Modifier.size(16.dp))
                 }
@@ -233,9 +233,6 @@ fun AppSelectMenu(
 
 // モックの並び順
 private val menuOrder = listOf(SlideApp.CANVA, SlideApp.POWERPOINT, SlideApp.GOOGLE_SLIDES)
-
-private val SlideApp.menuLabel: String
-    get() = if (this == SlideApp.GOOGLE_SLIDES) "Googleスライド" else label
 
 // メニューの外側をタップしたら閉じるための透明な面
 @Composable
