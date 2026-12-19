@@ -50,7 +50,7 @@ fun BottomTabBar(
     onSlide: (PresenterTab, Int?) -> Unit,
     onSlideEnd: () -> Unit,
     onSlideCancel: () -> Unit,
-    cursorMode: Boolean = selected == PresenterTab.CURSOR,
+    padMode: Boolean = selected == PresenterTab.PAD,
     modifier: Modifier = Modifier,
 ) {
     val tabs = app.tabs
@@ -82,7 +82,7 @@ fun BottomTabBar(
     ) {
         tabs.forEachIndexed { index, spec ->
             val tab = spec.id
-            val isSelected = tab == selected || (tab == PresenterTab.CURSOR && cursorMode)
+            val isSelected = tab == selected || (tab == PresenterTab.PAD && padMode)
             TabItem(
                 tab = spec,
                 selected = isSelected,

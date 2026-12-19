@@ -31,7 +31,7 @@ class SumapoAppState(
     savedProfile: String? = null,
     initialMemo: String = "",
     initialPage: Int = 0,
-    initialCursorMode: Boolean = false,
+    initialPadMode: Boolean = false,
 ) {
 
     // 編集モード
@@ -62,7 +62,7 @@ class SumapoAppState(
         page = if (editing) memoPages.pageIndexAt(memo.selection.start) else memoPageIndex,
     )
 
-    var cursorMode by mutableStateOf(initialCursorMode)
+    var padMode by mutableStateOf(initialPadMode)
         private set
     private var panelTab by mutableStateOf<PresenterTab?>(null)
     private var focusedItem by mutableStateOf<Int?>(null)
@@ -77,8 +77,8 @@ class SumapoAppState(
         memoPages = memoPages,
         memoPageIndex = memoPageIndex,
         pointerActive = pointerActive,
-        selectedTab = panelTab ?: PresenterTab.CURSOR.takeIf { cursorMode },
-        cursorMode = cursorMode,
+        selectedTab = panelTab ?: PresenterTab.PAD.takeIf { padMode },
+        padMode = padMode,
         disabledTabs = app.disabledTabs(),
         panel = panelTab?.let { app.panelState(it, activeActions)?.copy(focusedIndex = focusedItem) },
     )
@@ -129,8 +129,8 @@ class SumapoAppState(
             }
 
             is UiEvent.TabClick -> {
-                if (event.tab == PresenterTab.CURSOR) {
-                    cursorMode = !cursorMode
+                if (event.tab == PresenterTab.PAD) {
+                    padMode = !padMode
                     panelTab = null
                 } else {
                     panelTab = event.tab.takeIf { it != panelTab && app.panelActions(it).isNotEmpty() }
