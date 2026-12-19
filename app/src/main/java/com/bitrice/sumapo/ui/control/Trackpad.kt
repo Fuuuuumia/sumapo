@@ -6,21 +6,17 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroidSize
 import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.bitrice.sumapo.ui.theme.SumapoColors
 import com.bitrice.sumapo.ui.theme.glass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.changedToUp
@@ -49,10 +45,10 @@ internal fun Trackpad(
         if (settings.haptics) view.performPadClickFeedback()
     }
 
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(32.dp)
     Box(
         modifier = modifier
-            .glass(shape = shape, fill = SumapoColors.White04)
+            .glass(shape = shape, elevation = 0.dp)
             .clip(shape)
             .semantics { contentDescription = "トラックパッド" }
             .pointerInput(settings, enabled) {
@@ -66,18 +62,7 @@ internal fun Trackpad(
                     feedback = ::feedback,
                 )
             },
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(Modifier.size(28.dp)) {
-            for (x in -1..1) for (y in -1..1) {
-                drawCircle(
-                    SumapoColors.White25,
-                    radius = 1.5.dp.toPx(),
-                    center = center + Offset(x * 8.dp.toPx(), y * 8.dp.toPx()),
-                )
-            }
-        }
-    }
+    )
 }
 
 internal fun View.performPadClickFeedback() {

@@ -18,6 +18,7 @@ fun BoxScope.TopBarLayer(
     openMenu: TopBarMenu?,
     editing: Boolean,
     onEvent: (UiEvent) -> Unit,
+    settingsMenu: @Composable (Modifier) -> Unit,
 ) {
     if (openMenu != null) {
         DismissLayer(onDismiss = { onEvent(UiEvent.DismissMenu) }, modifier = Modifier.matchParentSize())
@@ -49,7 +50,10 @@ fun BoxScope.TopBarLayer(
                 .align(Alignment.TopEnd)
                 .padding(top = MenuTop, end = 64.dp),
         )
-        TopBarMenu.SETTINGS, null -> Unit
+        TopBarMenu.SETTINGS -> settingsMenu(
+            Modifier.align(Alignment.TopEnd).padding(start = 12.dp, top = MenuTop, end = 12.dp, bottom = 12.dp),
+        )
+        null -> Unit
     }
 }
 

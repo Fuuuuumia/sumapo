@@ -15,10 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.bitrice.sumapo.hid.KeyStroke
 import com.bitrice.sumapo.service.HidConnectionState
-import com.bitrice.sumapo.ui.control.PadSettingsDialog
+import com.bitrice.sumapo.ui.presenter.SettingsMenu
 import com.bitrice.sumapo.ui.control.Trackpad
 import com.bitrice.sumapo.ui.control.rememberPadPreferences
-import com.bitrice.sumapo.ui.presenter.TopBarMenu
 import com.bitrice.sumapo.ui.edit.EditModeScreen
 import com.bitrice.sumapo.ui.presenter.PresenterScreen
 import com.bitrice.sumapo.ui.presenter.rememberStopwatchState
@@ -61,6 +60,14 @@ fun SumapoApp(
         )
     }
 
+    val settingsMenu: @Composable (Modifier) -> Unit = { modifier ->
+        SettingsMenu(
+            padSettings = padPreferences.settings,
+            onPadChange = padPreferences::save,
+            modifier = modifier,
+        )
+    }
+
     when {
         state.hostListOpen -> Scaffold(
             topBar = {
@@ -87,11 +94,13 @@ fun SumapoApp(
             memo = state.memo,
             onMemoChange = { state.memo = it },
             onEvent = onEvent,
+            settingsMenu = settingsMenu,
         )
 
         else -> PresenterScreen(
             state = state.presenterUiState(connection),
             onEvent = onEvent,
+            settingsMenu = settingsMenu,
             stopwatch = stopwatch,
             cursorPad = { modifier ->
                 Trackpad(
@@ -105,8 +114,5 @@ fun SumapoApp(
                 )
             },
         )
-    }
-    if (state.openMenu == TopBarMenu.SETTINGS) {
-        PadSettingsDialog(padPreferences, onDismiss = { onEvent(UiEvent.DismissMenu) })
     }
 }

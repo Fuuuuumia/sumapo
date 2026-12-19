@@ -82,7 +82,6 @@ fun MoreMenu(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("設定", color = SumapoColors.TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
-            Text("トラックパッド", color = SumapoColors.TextSecondary, fontSize = 12.sp)
             Icon(SumapoIcons.ChevronRight, null, Modifier.size(16.dp), tint = SumapoColors.TextSecondary)
         }
         ComingSoonItem("メモ入力")

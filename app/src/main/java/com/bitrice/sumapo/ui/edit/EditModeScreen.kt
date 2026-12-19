@@ -51,6 +51,7 @@ fun EditModeScreen(
     onMemoChange: (TextFieldValue) -> Unit,
     onEvent: (UiEvent) -> Unit,
     modifier: Modifier = Modifier,
+    settingsMenu: @Composable (Modifier) -> Unit = {},
 ) {
     val pages = remember(memo.text) { parseMemo(memo.text) }
     val pageIndex = pages.pageIndexAt(memo.selection.start)
@@ -136,6 +137,7 @@ fun EditModeScreen(
             app = app,
             openMenu = openMenu,
             editing = true,
+            settingsMenu = settingsMenu,
             onEvent = onEvent,
         )
     }

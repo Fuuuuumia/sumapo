@@ -50,6 +50,7 @@ fun PresenterScreen(
     onEvent: (UiEvent) -> Unit,
     modifier: Modifier = Modifier,
     stopwatch: StopwatchState = rememberStopwatchState(),
+    settingsMenu: @Composable (Modifier) -> Unit = {},
     // カーソルタブを選んだとき，メモの代わりに出す操作部品
     cursorPad: @Composable (Modifier) -> Unit = {},
 ) {
@@ -82,7 +83,7 @@ fun PresenterScreen(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .fillMaxHeight()
-                .padding(end = 14.dp, top = 128.dp, bottom = if (cursorMode) 92.dp else 150.dp),
+                .padding(end = 14.dp, top = 128.dp, bottom = 92.dp),
         )
 
         // メモのページ切り替え（2ページ以上あるときだけ）
@@ -94,7 +95,7 @@ fun PresenterScreen(
                 onNext = { onEvent(UiEvent.NextMemoPage) },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 14.dp, bottom = 92.dp),
+                    .padding(end = 96.dp, bottom = 92.dp),
             )
         }
 
@@ -145,6 +146,7 @@ fun PresenterScreen(
             app = state.app,
             openMenu = state.openMenu,
             editing = false,
+            settingsMenu = settingsMenu,
             onEvent = onEvent,
         )
     }
