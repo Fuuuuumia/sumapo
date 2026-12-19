@@ -270,4 +270,27 @@ class SumapoAppStateTest {
         assertEquals(ui, restored.presenterUiState(ConnectionInfo()))
         assertEquals(state.memo, restored.memo)
     }
+
+    @Test
+    fun `スライドで選んだ行を、指を離したときに実行する`() {
+        send(UiEvent.SelectApp(SlideApp.CANVA))
+        send(UiEvent.Slide(PresenterTab.TIMER, null), UiEvent.Slide(PresenterTab.TIMER, 2))
+        assertEquals(2, ui.panel!!.focusedIndex)
+        assertEquals(emptyList<KeyStroke>(), sent)
+
+        send(UiEvent.SlideEnd)
+        assertEquals(listOf(KeyStroke(KeyCode.NUM_3)), sent)
+        assertNull(ui.panel)
+    }
+
+    @Test
+    fun `行を選ばずに離すか取り消されたら、何も送らずパネルを残す`() {
+        send(UiEvent.SelectApp(SlideApp.CANVA))
+        send(UiEvent.Slide(PresenterTab.TIMER, 0), UiEvent.Slide(PresenterTab.TIMER, null), UiEvent.SlideEnd)
+        send(UiEvent.Slide(PresenterTab.TIMER, 0), UiEvent.SlideCancel, UiEvent.SlideEnd)
+
+        assertEquals(emptyList<KeyStroke>(), sent)
+        assertEquals(PresenterTab.TIMER, ui.selectedTab)
+        assertNull(ui.panel!!.focusedIndex)
+    }
 }
