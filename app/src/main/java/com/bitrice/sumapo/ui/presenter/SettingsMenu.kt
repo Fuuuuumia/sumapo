@@ -78,7 +78,7 @@ private fun TrackpadSection(settings: PadSettings, onChange: (PadSettings) -> Un
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(SumapoIcons.Cursor, null, Modifier.size(18.dp), tint = SumapoColors.Accent)
-        Text("トラックパッド", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text("カーソル", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
     Column(
         Modifier.background(SumapoColors.White10, RoundedCornerShape(12.dp))

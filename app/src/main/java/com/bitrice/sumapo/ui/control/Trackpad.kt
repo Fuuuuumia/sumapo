@@ -58,7 +58,7 @@ internal fun Trackpad(
                     drawCircle(SumapoColors.White25, 1.5.dp.toPx(), center + Offset(x * step, y * step))
                 }
             }
-            .semantics { contentDescription = "トラックパッド" }
+            .semantics { contentDescription = "カーソル" }
             .pointerInput(settings, enabled) {
                 if (!enabled) return@pointerInput
                 handlePad(
