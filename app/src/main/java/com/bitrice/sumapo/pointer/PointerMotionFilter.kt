@@ -30,7 +30,8 @@ class PointerMotionFilter(private val params: Params = Params()) {
 
     data class Params(
         // 1€フィルタ：止まっているときのカットオフ周波数（Hz）。小さいほど震えに強いが遅れる
-        val minCutoffHz: Double = 1.5,
+        // 4Hz で，ゆっくり動かすときの遅れは約 40ms
+        val minCutoffHz: Double = 4.0,
         // 1€フィルタ：速さ（rad/s）に応じてカットオフを上げる割合
         val beta: Double = 4.0,
         // 1€フィルタ：速さを推定するときのカットオフ周波数（Hz）

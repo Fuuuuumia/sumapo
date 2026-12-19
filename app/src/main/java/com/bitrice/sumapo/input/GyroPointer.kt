@@ -8,7 +8,6 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.util.Log
 import com.bitrice.sumapo.pointer.AirMouseMapper
-import com.bitrice.sumapo.pointer.MouseDelta
 import com.bitrice.sumapo.pointer.PointerMotionFilter
 
 // ボタンを押している間だけ，スマホの動きでカーソルを動かす
@@ -37,6 +36,11 @@ class GyroPointer(
     private val linearAccel = FloatArray(3)
     private var hasLinearAccel = false
     private var lastGyroNs = 0L
+
+    // まだ送っていない移動量と，最後に送った時刻
+    private var pendingX = 0
+    private var pendingY = 0
+    private var lastSendNs = 0L
 
     @Volatile
     private var active = false
@@ -70,10 +74,17 @@ class GyroPointer(
 
         val angles = mapper.update(rotation, event.values, if (hasLinearAccel) linearAccel else null, dtSec)
         val delta = filter.update(angles.dx, angles.dy, dtSec)
-        if (delta != MouseDelta.ZERO) {
-            Log.d("POINTER", "rad=(${angles.dx}, ${angles.dy}) dt=$dtSec -> (${delta.dx}, ${delta.dy})")
-            onMove(delta.dx, delta.dy)
-        }
+        pendingX += delta.dx
+        pendingY += delta.dy
+
+        // Bluetooth が届けられる回数より多く送ると待ち行列が伸びて遅れるので，一定間隔にまとめて送る
+        if (event.timestamp - lastSendNs < SEND_INTERVAL_NS) return
+        if (pendingX == 0 && pendingY == 0) return
+        lastSendNs = event.timestamp
+        Log.d("POINTER", "send ($pendingX, $pendingY)")
+        onMove(pendingX, pendingY)
+        pendingX = 0
+        pendingY = 0
     }
 
     // ボタンを押した（true）・離した（false）。メインスレッドから呼ぶ
@@ -97,6 +108,9 @@ class GyroPointer(
             mapper.reset()
             filter.reset()
             lastGyroNs = 0L
+            pendingX = 0
+            pendingY = 0
+            lastSendNs = 0L
             hasLinearAccel = false
             if (orientation == null) {
                 // 姿勢が分からない端末では補正をあきらめ，端末から見た回転をそのまま使う
@@ -125,5 +139,8 @@ class GyroPointer(
     private companion object {
         // 200Hz。これより速くするには HIGH_SAMPLING_RATE_SENSORS の権限が要る
         const val SAMPLING_PERIOD_US = 5_000
+
+        // マウスレポートを送る間隔。12ms ≒ 80回/秒（Bluetooth HID が無理なく届けられる回数）
+        const val SEND_INTERVAL_NS = 12_000_000L
     }
 }
