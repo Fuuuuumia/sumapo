@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.bitrice.sumapo.data.PresenterSettings
+import com.bitrice.sumapo.ui.theme.KeyColor
+import com.bitrice.sumapo.ui.theme.currentKeyColor
 
 enum class PointerPosition(val label: String) {
     NONE("なし"), LEFT("左"), RIGHT("右")
@@ -16,6 +18,11 @@ internal class PadPreferences(initial: PresenterSettings) {
     var hidePointerInPadMode by mutableStateOf(initial.hidePointer)
     var settings by mutableStateOf(PadSettings(initial.sensitivity, initial.natural, initial.haptics))
 
+    init {
+        // 保存されたキーカラーを戻す
+        currentKeyColor = KeyColor.entries.find { it.name == initial.keyColor } ?: KeyColor.BLUE
+    }
+
     fun snapshot(profile: String, padMode: Boolean) = PresenterSettings(
         profile = profile,
         padMode = padMode,
@@ -24,5 +31,6 @@ internal class PadPreferences(initial: PresenterSettings) {
         sensitivity = settings.sensitivity,
         natural = settings.natural,
         haptics = settings.haptics,
+        keyColor = currentKeyColor.name,
     )
 }

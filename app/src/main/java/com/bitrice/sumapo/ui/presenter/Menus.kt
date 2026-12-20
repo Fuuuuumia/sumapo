@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
@@ -31,11 +32,13 @@ import com.bitrice.sumapo.service.HidConnectionState
 import com.bitrice.sumapo.slide.SlideApp
 import com.bitrice.sumapo.ui.component.AppBadge
 import com.bitrice.sumapo.ui.component.SumapoIcons
+import com.bitrice.sumapo.ui.theme.KeyColor
 import com.bitrice.sumapo.ui.theme.SumapoColors
+import com.bitrice.sumapo.ui.theme.currentKeyColor
 import com.bitrice.sumapo.ui.theme.menuSurface
 
 // 上部バーから開くメニューの種類
-enum class TopBarMenu { HOST_SELECT, MORE, APP_SELECT, SETTINGS }
+enum class TopBarMenu { HOST_SELECT, MORE, APP_SELECT, SETTINGS, COLOR }
 
 // 接続ホストの選択メニュー
 @SuppressLint("MissingPermission")
@@ -133,12 +136,13 @@ fun HostSelectMenu(
     }
 }
 
-// 「…」ボタンから開くメニュー（設定・メモ入力の中身は後で作る）
+// 「…」ボタンから開くメニュー
 @Composable
 fun MoreMenu(
     editing: Boolean,
     onToggleEditMode: () -> Unit,
     onSettings: () -> Unit,
+    onColor: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -185,7 +189,21 @@ fun MoreMenu(
             Text("設定", color = SumapoColors.TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
             Icon(SumapoIcons.ChevronRight, null, Modifier.size(16.dp), tint = SumapoColors.TextSecondary)
         }
-        ComingSoonItem("メモ入力")
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClick = onColor)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text("カラー", color = SumapoColors.TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            Box(Modifier.size(14.dp).background(currentKeyColor.color, CircleShape))
+            Text(currentKeyColor.label, color = SumapoColors.TextSecondary, fontSize = 12.sp)
+            Icon(SumapoIcons.ChevronRight, null, Modifier.size(16.dp), tint = SumapoColors.TextSecondary)
+        }
     }
 }
 
@@ -231,6 +249,54 @@ fun AppSelectMenu(
     }
 }
 
+// キーカラーの選択メニュー
+@Composable
+fun ColorSelectMenu(
+    selected: KeyColor,
+    onSelect: (KeyColor) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .width(220.dp)
+            .menuSurface()
+            .padding(6.dp),
+    ) {
+        Text(
+            text = "カラー",
+            color = SumapoColors.TextSecondary,
+            fontSize = 11.sp,
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 4.dp),
+        )
+        KeyColor.entries.forEach { keyColor ->
+            val isSelected = keyColor == selected
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (isSelected) SumapoColors.White12 else Color.Transparent)
+                    .clickable { onSelect(keyColor) }
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(Modifier.size(20.dp).background(keyColor.color, CircleShape))
+                Text(keyColor.label, color = SumapoColors.TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                if (isSelected) {
+                    Icon(SumapoIcons.Check, contentDescription = "選択中", tint = SumapoColors.Accent, modifier = Modifier.size(16.dp))
+                }
+            }
+        }
+        Text(
+            text = "接続済みの表示は、どのカラーでも緑のままです",
+            color = SumapoColors.TextSecondary,
+            fontSize = 11.sp,
+            modifier = Modifier.padding(start = 12.dp, top = 6.dp, end = 12.dp, bottom = 8.dp),
+        )
+    }
+}
+
 // モックの並び順
 private val menuOrder = listOf(SlideApp.CANVA, SlideApp.POWERPOINT, SlideApp.GOOGLE_SLIDES, SlideApp.DESKTOP)
 
@@ -244,19 +310,4 @@ fun DismissLayer(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
             onClick = onDismiss,
         ),
     )
-}
-
-// まだ使えない項目（タップできない）
-@Composable
-private fun ComingSoonItem(label: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(44.dp)
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, color = SumapoColors.TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
-        Text("準備中", color = SumapoColors.TextSecondary, fontSize = 11.sp)
-    }
 }

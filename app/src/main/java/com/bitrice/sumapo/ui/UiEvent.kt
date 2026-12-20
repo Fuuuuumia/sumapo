@@ -10,6 +10,7 @@ sealed interface UiEvent {
     data object AppMenuClick : UiEvent
     data object MoreClick : UiEvent
     data object SettingsClick : UiEvent
+    data object ColorClick : UiEvent
     data object DismissMenu : UiEvent
     data class SelectApp(val app: SlideApp) : UiEvent
     // 発表者モード ⇔ 編集モード

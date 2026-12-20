@@ -170,6 +170,10 @@ private fun Preview08Menu() = Presenter(sampleState.copy(openMenu = TopBarMenu.M
 @Composable
 private fun Preview09AppSelect() = Presenter(sampleState.copy(openMenu = TopBarMenu.APP_SELECT))
 
+@Preview(name = "カラー選択", widthDp = 390, heightDp = 844)
+@Composable
+private fun PreviewColorSelect() = Presenter(sampleState.copy(openMenu = TopBarMenu.COLOR))
+
 @Preview(name = "10 編集モード", widthDp = 390, heightDp = 844)
 @Composable
 private fun Preview10Edit() = EditModeScreen(

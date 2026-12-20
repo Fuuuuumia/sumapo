@@ -95,6 +95,7 @@ class SumapoAppState(
             UiEvent.AppMenuClick -> toggleMenu(TopBarMenu.APP_SELECT)
             UiEvent.MoreClick -> toggleMenu(TopBarMenu.MORE)
             UiEvent.SettingsClick -> openMenu = TopBarMenu.SETTINGS
+            UiEvent.ColorClick -> openMenu = TopBarMenu.COLOR
             UiEvent.DismissMenu -> openMenu = null
             is UiEvent.SelectApp -> {
                 pointerActive = false
