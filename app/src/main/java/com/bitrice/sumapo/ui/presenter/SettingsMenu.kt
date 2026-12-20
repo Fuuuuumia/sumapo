@@ -107,7 +107,7 @@ private fun PointerSection(
             ) {
                 Text(
                     option.label,
-                    color = Color.White,
+                    color = if (selected) SumapoColors.OnAccent else Color.White,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                 )

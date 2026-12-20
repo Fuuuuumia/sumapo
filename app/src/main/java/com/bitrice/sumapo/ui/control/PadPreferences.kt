@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.bitrice.sumapo.data.PresenterSettings
+import com.bitrice.sumapo.ui.theme.KeyColor
+import com.bitrice.sumapo.ui.theme.currentKeyColor
 
 enum class PointerPosition(val label: String) {
     NONE("なし"), LEFT("左"), RIGHT("右")
@@ -18,6 +20,11 @@ internal class PadPreferences(initial: PresenterSettings) {
     // ポインター召喚ボタンでスマホを振ったときのカーソルの速度（倍率）
     var pointerSpeed by mutableStateOf(initial.pointerSpeed)
 
+    init {
+        // 保存されたキーカラーを戻す
+        currentKeyColor = KeyColor.entries.find { it.name == initial.keyColor } ?: KeyColor.BLUE
+    }
+
     fun snapshot(profile: String, padMode: Boolean) = PresenterSettings(
         profile = profile,
         padMode = padMode,
@@ -27,5 +34,6 @@ internal class PadPreferences(initial: PresenterSettings) {
         natural = settings.natural,
         haptics = settings.haptics,
         pointerSpeed = pointerSpeed,
+        keyColor = currentKeyColor.name,
     )
 }

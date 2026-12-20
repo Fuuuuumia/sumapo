@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.bitrice.sumapo.slide.SlideApp
 import com.bitrice.sumapo.ui.UiEvent
+import com.bitrice.sumapo.ui.theme.currentKeyColor
 
 // 上部バーと，そこから開くメニュー。画面の一番上に重ねる
 @Composable
@@ -47,6 +48,7 @@ fun BoxScope.TopBarLayer(
         TopBarMenu.MORE -> MoreMenu(
             editing = editing,
             onSettings = { onEvent(UiEvent.SettingsClick) },
+            onColor = { onEvent(UiEvent.ColorClick) },
             onToggleEditMode = { onEvent(UiEvent.ToggleEditMode) },
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -62,6 +64,17 @@ fun BoxScope.TopBarLayer(
         )
         TopBarMenu.SETTINGS -> settingsMenu(
             Modifier.align(Alignment.TopEnd).padding(start = 12.dp, top = MenuTop, end = 12.dp, bottom = 12.dp),
+        )
+        // 「…」メニューと同じ位置
+        TopBarMenu.COLOR -> ColorSelectMenu(
+            selected = currentKeyColor,
+            onSelect = {
+                currentKeyColor = it
+                onEvent(UiEvent.DismissMenu)
+            },
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = MenuTop, end = 12.dp),
         )
         null -> Unit
     }

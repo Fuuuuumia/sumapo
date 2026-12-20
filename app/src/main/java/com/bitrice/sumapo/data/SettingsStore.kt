@@ -31,6 +31,7 @@ internal data class PresenterSettings(
     val haptics: Boolean = true,
     // ポインター召喚ボタンでスマホを振ったときのカーソルの速度（倍率）
     val pointerSpeed: Float = 1f,
+    val keyColor: String? = null,
 )
 
 internal class SettingsStore(private val store: DataStore<Preferences>) {
@@ -44,6 +45,7 @@ internal class SettingsStore(private val store: DataStore<Preferences>) {
     private val haptics = booleanPreferencesKey("haptics")
     // 以前 "trackpad" の SharedPreferences に保存していたのと同じキー名（移行で引き継がれる）
     private val pointerSpeed = floatPreferencesKey("pointerSpeed")
+    private val keyColor = stringPreferencesKey("keyColor")
 
     suspend fun read(): PresenterSettings {
         val data = store.data.first()
@@ -56,6 +58,7 @@ internal class SettingsStore(private val store: DataStore<Preferences>) {
             natural = data[natural] ?: true,
             haptics = data[haptics] ?: true,
             pointerSpeed = data[pointerSpeed] ?: 1f,
+            keyColor = data[keyColor],
         )
     }
 
@@ -69,6 +72,7 @@ internal class SettingsStore(private val store: DataStore<Preferences>) {
             data[natural] = settings.natural
             data[haptics] = settings.haptics
             data[pointerSpeed] = settings.pointerSpeed
+            settings.keyColor?.let { data[keyColor] = it }
         }
     }
 }

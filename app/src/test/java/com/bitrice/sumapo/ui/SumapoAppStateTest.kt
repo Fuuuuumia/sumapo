@@ -273,6 +273,13 @@ class SumapoAppStateTest {
     }
 
     @Test
+    fun `カラーを押すとカラーメニューが開く`() {
+        send(UiEvent.MoreClick, UiEvent.ColorClick)
+        assertEquals(TopBarMenu.COLOR, ui.openMenu)
+        assertTrue(sent.isEmpty())
+    }
+
+    @Test
     fun `保存して復元できる`() {
         state.memo = TextFieldValue("# a\n# b")
         send(UiEvent.SelectApp(SlideApp.CANVA), UiEvent.NextMemoPage, UiEvent.TabClick(PresenterTab.PAD))
